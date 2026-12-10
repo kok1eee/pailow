@@ -7,7 +7,7 @@ name = "pailow"
 version = "0.3.0"
 description = "Container-based text overlay CLI for images — bridge between Pillow and LLMs"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.15"
 license = {text = "MIT"}
 authors = [{name = "pailow"}]
 dependencies = [
