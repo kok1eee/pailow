@@ -135,13 +135,16 @@ class PailowTUI(App):
 
         if self.output is not None:
             try:
+                canvas = self.canvas
+                if canvas is None:  # pragma: no cover -- reload_spec で必ず設定される
+                    raise RuntimeError("canvas が未ロードです")
                 background = PILImage.open(self.image) if self.image else None
                 result = render_from_mapping(self.spec_data, background=background)
                 result.save(self.output)
                 preview = self.query_one("#preview", Static)
                 preview.update(
                     f"preview saved: {self.output}\n"
-                    f"size: {self.canvas.width}x{self.canvas.height}"
+                    f"size: {canvas.width}x{canvas.height}"
                 )
             except Exception as e:
                 self.notify(f"render error: {e}", severity="error")

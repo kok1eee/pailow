@@ -959,8 +959,8 @@ def _open_file(path: Path) -> None:
     try:
         if system == "Darwin":
             subprocess.Popen(["open", str(path)])
-        elif system == "Windows":
-            os.startfile(str(path))  # type: ignore[attr-defined]
+        elif system == "Windows" and sys.platform == "win32":
+            os.startfile(str(path))
         else:
             opener = "xdg-open"
             if shutil_which(opener):
