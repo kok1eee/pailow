@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import cast
 
 import pytest
 from PIL import Image
@@ -15,8 +16,14 @@ from pailow.annotate import annotate
 from pailow.box import Canvas
 from pailow.inspect import inspect_canvas
 from pailow.box import Box
+from pailow.pixels import rgb_pixels
 
 PAILOW = shutil.which("pailow")
+
+
+def _pailow_cmd(*args: str) -> list[str]:
+    """pailow CLI のコマンド配列（未検出時はテスト自体が skip される）。"""
+    return [cast("str", PAILOW), *args]
 
 
 def _spec(width: int = 200, height: int = 100) -> dict:
@@ -77,7 +84,7 @@ def test_annotate_is_translucent_not_opaque() -> None:
     # 交差領域に半透明の赤が乗る: 元画像と完全一致はしないが、真っ赤でもない
     assert out.tobytes() != rendered.convert("RGBA").tobytes()
     sample = out.crop((10, 10, 110, 50)).convert("RGB")
-    reds = [px for px in sample.getdata() if px[0] > 100 and px[1] < 120]
+    reds = [px for px in rgb_pixels(sample) if px[0] > 100 and px[1] < 120]
     assert reds, "expected some red-tinted pixels from the collision overlay"
 
 
@@ -102,7 +109,7 @@ def test_cli_fix_writes_only_the_fixed_file(tmp_path: Path) -> None:
 
     fixed_path = tmp_path / "fixed.json"
     result = subprocess.run(
-        [PAILOW, "inspect", str(spec_path), "--fix", "--fix-out", str(fixed_path)],
+        _pailow_cmd("inspect", str(spec_path), "--fix", "--fix-out", str(fixed_path)),
         capture_output=True,
         text=True,
     )
@@ -118,14 +125,14 @@ def test_cli_fix_writes_only_the_fixed_file(tmp_path: Path) -> None:
 def test_cli_inspect_exit_codes(tmp_path: Path) -> None:
     good = tmp_path / "good.json"
     good.write_text(json.dumps(_spec()), encoding="utf-8")
-    ok = subprocess.run([PAILOW, "inspect", str(good)], capture_output=True, text=True)
+    ok = subprocess.run(_pailow_cmd("inspect", str(good)), capture_output=True, text=True)
     assert ok.returncode == 0
 
     bad = tmp_path / "bad.json"
     bad_spec = _spec()
     bad_spec["boxes"][0]["color"] = "#000000"
     bad.write_text(json.dumps(bad_spec), encoding="utf-8")
-    failing = subprocess.run([PAILOW, "inspect", str(bad)], capture_output=True, text=True)
+    failing = subprocess.run(_pailow_cmd("inspect", str(bad)), capture_output=True, text=True)
     assert failing.returncode == 1
 
 
@@ -135,7 +142,7 @@ def test_cli_annotate_writes_png(tmp_path: Path) -> None:
     spec_path.write_text(json.dumps(_spec()), encoding="utf-8")
     out_png = tmp_path / "anno.png"
     result = subprocess.run(
-        [PAILOW, "inspect", str(spec_path), "--annotate", str(out_png), "--json"],
+        _pailow_cmd("inspect", str(spec_path), "--annotate", str(out_png), "--json"),
         capture_output=True,
         text=True,
     )

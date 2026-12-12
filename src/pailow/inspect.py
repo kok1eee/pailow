@@ -18,6 +18,7 @@ from typing import Any, Optional
 from PIL import Image, ImageChops, ImageDraw
 
 from pailow.box import Box, Canvas
+from pailow.pixels import rgb_pixels
 from pailow.render import BoxLayout, layout_box, line_height, render
 from pailow.suggest import contrast_ratio, suggest_for_box
 
@@ -48,7 +49,7 @@ def _bg_rgb(bg_only: Image.Image, box: Box) -> tuple[int, int, int]:
     if right <= left or bottom <= top:
         return (0, 0, 0)
     region = bg_only.crop((left, top, right, bottom)).convert("RGB")
-    pixels = list(region.getdata())
+    pixels = rgb_pixels(region)
     if not pixels:
         return (0, 0, 0)
     chans = list(zip(*pixels))
@@ -58,7 +59,11 @@ def _bg_rgb(bg_only: Image.Image, box: Box) -> tuple[int, int, int]:
 
 def _composite(fg: tuple[int, int, int, int], bg: tuple[int, int, int]) -> tuple[int, int, int]:
     alpha = fg[3] / 255.0 if len(fg) > 3 else 1.0
-    return tuple(round(fg[i] * alpha + bg[i] * (1.0 - alpha)) for i in range(3))  # type: ignore[return-value]
+    return (
+        round(fg[0] * alpha + bg[0] * (1.0 - alpha)),
+        round(fg[1] * alpha + bg[1] * (1.0 - alpha)),
+        round(fg[2] * alpha + bg[2] * (1.0 - alpha)),
+    )
 
 
 def _intersection(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> Optional[tuple[int, int, int, int]]:

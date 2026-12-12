@@ -4,12 +4,13 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional, Union, cast
+from typing import Any, Optional, Union
 
 from PIL import Image, ImageDraw, ImageFont
 
 from pailow.box import Box, Canvas, parse_color
 from pailow.errors import SpecError
+from pailow.pixels import rgb_pixels
 
 
 # FreeType はフォントによって極小サイズ (概ね 7px 以下) の計測に失敗するため、
@@ -88,11 +89,7 @@ def _auto_text_color(img: Image.Image, box: Box) -> tuple[int, int, int, int]:
     輝度の境界値は 128。
     """
     region = img.crop((box.x, box.y, box.x + box.w, box.y + box.h)).convert("RGB")
-    # Pillow の get_flattened_data() は float モードとの union を返すが、
-    # convert("RGB") 済みなのでピクセルは int のタプル。
-    pixels = list(
-        cast("tuple[tuple[int, int, int], ...]", region.get_flattened_data())
-    )
+    pixels = rgb_pixels(region)
     if not pixels:
         return (0, 0, 0, 255)
     avg_lum = sum((0.299 * r + 0.587 * g + 0.114 * b) for r, g, b in pixels) / len(pixels)

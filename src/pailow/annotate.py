@@ -27,7 +27,7 @@ _PALETTE = [
 ]
 
 
-def _load_font(size: int, path: Optional[str]) -> ImageFont.ImageFont:
+def _load_font(size: int, path: Optional[str]) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
     if path:
         try:
             return ImageFont.truetype(path, size)

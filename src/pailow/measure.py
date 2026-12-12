@@ -36,6 +36,7 @@ from PIL import Image
 from pailow.box import Box, parse_color
 from pailow.errors import SpecError
 from pailow.inspect import INK_THRESHOLD, TOLERANCE_PX, _ink_mask
+from pailow.pixels import gray_pixels, rgb_pixels
 from pailow.suggest import contrast_ratio
 
 ImgLike = Union[Image.Image, str, Path]
@@ -96,7 +97,9 @@ def _masked_pixels(image: Image.Image, mask: Image.Image, window: tuple[int, int
     flags = mask.crop(window)
     return [
         (r, g, b)
-        for (r, g, b), flag in zip(list(region.getdata()), list(flags.getdata()))
+        for (r, g, b), flag in zip(
+            rgb_pixels(region), gray_pixels(flags)
+        )
         if flag
     ]
 
@@ -194,7 +197,7 @@ def measure_image(
                 )
             text_rgb = _median_rgb(_masked_pixels(img, mask, window))
 
-        bg_rgb = _median_rgb(list(bg.crop(window).convert("RGB").getdata()))
+        bg_rgb = _median_rgb(rgb_pixels(bg.crop(window).convert("RGB")))
 
         contrast = None
         if text_rgb is not None and bg_rgb is not None:

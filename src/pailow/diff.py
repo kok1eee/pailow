@@ -5,19 +5,11 @@ from __future__ import annotations
 import difflib
 import json
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from PIL import Image
 
-
-def _rgb_pixels(img: Image.Image) -> list[tuple[int, int, int]]:
-    """RGB 画像のピクセルを (r, g, b) のリストで返す。
-
-    Pillow の `get_flattened_data()` の型は float モード（F など）との union を
-    返すため、`convert("RGB")` 済みの画像では int タプルに絞って扱う。
-    """
-    data = img.get_flattened_data()
-    return list(cast("tuple[tuple[int, int, int], ...]", data))
+from pailow.pixels import rgb_pixels
 
 
 def diff_specs(spec1_path: Path, spec2_path: Path) -> str:
@@ -62,8 +54,8 @@ def diff_images(img1_path: Path, img2_path: Path) -> dict[str, Any]:
         result["status"] = "size_mismatch"
         return result
 
-    a_data = _rgb_pixels(a)
-    b_data = _rgb_pixels(b)
+    a_data = rgb_pixels(a)
+    b_data = rgb_pixels(b)
     diffs = [
         abs(r1 - r2) + abs(g1 - g2) + abs(b1 - b2)
         for (r1, g1, b1), (r2, g2, b2) in zip(a_data, b_data)

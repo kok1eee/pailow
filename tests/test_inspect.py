@@ -8,6 +8,7 @@ The risk these tests guard against is **divergence**: inspect must measure what
 from __future__ import annotations
 
 import copy
+from typing import Any
 
 import pytest
 from PIL import Image, ImageChops, ImageDraw
@@ -18,8 +19,8 @@ from pailow.render import layout_box, render
 from pailow.suggest import collect_auto, spec_hash
 
 
-def _box(**kwargs) -> Box:
-    base = dict(
+def _box(**kwargs: Any) -> Box:
+    base: dict[str, Any] = dict(
         id="b",
         x=0,
         y=0,
@@ -33,7 +34,7 @@ def _box(**kwargs) -> Box:
         fit="wrap",
     )
     base.update(kwargs)
-    return Box(**base)  # type: ignore[arg-type]
+    return Box(**base)
 
 
 def _codes(record: dict) -> set[str]:
@@ -191,7 +192,10 @@ def test_wrap_overflow_suggests_set_size() -> None:
 
 def test_spec_hash_detects_return_to_previous_state() -> None:
     """同一 spec に戻ったら同じハッシュになる（周期検出の土台）。"""
-    spec = {"canvas": {"width": 10, "height": 10}, "boxes": [{"id": "a", "size": 20}]}
+    spec: dict[str, Any] = {
+        "canvas": {"width": 10, "height": 10},
+        "boxes": [{"id": "a", "size": 20}],
+    }
     same = copy.deepcopy(spec)
     other = copy.deepcopy(spec)
     other["boxes"][0]["size"] = 18
