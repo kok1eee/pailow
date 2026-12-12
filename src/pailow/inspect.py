@@ -13,7 +13,7 @@ Design notes (see .graphhopper/plans/g-mw34eb32.md):
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from PIL import Image, ImageChops, ImageDraw
 
@@ -57,7 +57,9 @@ def _bg_rgb(bg_only: Image.Image, box: Box) -> tuple[int, int, int]:
     return (int(median[0]), int(median[1]), int(median[2]))
 
 
-def _composite(fg: tuple[int, int, int, int], bg: tuple[int, int, int]) -> tuple[int, int, int]:
+def _composite(
+    fg: tuple[int, int, int, int], bg: tuple[int, int, int]
+) -> tuple[int, int, int]:
     alpha = fg[3] / 255.0 if len(fg) > 3 else 1.0
     return (
         round(fg[0] * alpha + bg[0] * (1.0 - alpha)),
@@ -66,7 +68,9 @@ def _composite(fg: tuple[int, int, int, int], bg: tuple[int, int, int]) -> tuple
     )
 
 
-def _intersection(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> Optional[tuple[int, int, int, int]]:
+def _intersection(
+    a: tuple[int, int, int, int], b: tuple[int, int, int, int]
+) -> tuple[int, int, int, int] | None:
     left = max(a[0], b[0])
     top = max(a[1], b[1])
     right = min(a[2], b[2])
@@ -78,7 +82,7 @@ def _intersection(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) ->
 
 def _outside_canvas(
     layout: BoxLayout,
-    bbox: Optional[tuple[int, int, int, int]],
+    bbox: tuple[int, int, int, int] | None,
     canvas: Canvas,
 ) -> bool:
     """True only when ink is actually clipped by the canvas edge.
@@ -105,7 +109,7 @@ def _outside_canvas(
 def inspect_canvas(
     canvas: Canvas,
     boxes: list[Box],
-    background: Optional[Image.Image] = None,
+    background: Image.Image | None = None,
 ) -> tuple[dict[str, Any], Image.Image]:
     """Measure every box. Returns (report, rendered image)."""
     bg_only = render(canvas, [], background=background)
@@ -129,9 +133,7 @@ def inspect_canvas(
                     "detail": f"inner area is {box.w - 2 * box.pad}x{box.h - 2 * box.pad}; nothing is drawn",
                 }
             ]
-            records.append(
-                _record(box, None, None, [], findings, None, None, 0.0)
-            )
+            records.append(_record(box, None, None, [], findings, None, None, 0.0))
             continue
 
         # Draw into the accumulated image so later `auto` boxes see this ink (render parity).
@@ -151,7 +153,12 @@ def inspect_canvas(
         overflow: dict[str, int] = {}
         within_tolerance = True
 
-        inner = (layout.inner_x, layout.inner_y, layout.inner_x + layout.inner_w, layout.inner_y + layout.inner_h)
+        inner = (
+            layout.inner_x,
+            layout.inner_y,
+            layout.inner_x + layout.inner_w,
+            layout.inner_y + layout.inner_h,
+        )
 
         if bbox is None:
             findings.append(
@@ -225,7 +232,9 @@ def inspect_canvas(
         bg_rgb = _bg_rgb(backdrop, box)
         text_rgb = _composite(layout.color, bg_rgb)
         ratio = contrast_ratio(text_rgb, bg_rgb)
-        required = CONTRAST_LARGE if layout.font_size >= LARGE_FONT_PX else CONTRAST_NORMAL
+        required = (
+            CONTRAST_LARGE if layout.font_size >= LARGE_FONT_PX else CONTRAST_NORMAL
+        )
         if ratio < required:
             findings.append(
                 {
@@ -300,7 +309,8 @@ def inspect_canvas(
                 {
                     "code": "collision",
                     "severity": "error",
-                    "detail": "ink intersects " + ", ".join(c["box_id"] for c in record["collisions"]),
+                    "detail": "ink intersects "
+                    + ", ".join(c["box_id"] for c in record["collisions"]),
                 }
             )
             record["suggestions"].extend(
@@ -317,9 +327,15 @@ def inspect_canvas(
         record.pop("_bbox", None)
 
     summary = {
-        "errors": sum(1 for r in records for f in r["findings"] if f["severity"] == "error"),
-        "warnings": sum(1 for r in records for f in r["findings"] if f["severity"] == "warning"),
-        "infos": sum(1 for r in records for f in r["findings"] if f["severity"] == "info"),
+        "errors": sum(
+            1 for r in records for f in r["findings"] if f["severity"] == "error"
+        ),
+        "warnings": sum(
+            1 for r in records for f in r["findings"] if f["severity"] == "warning"
+        ),
+        "infos": sum(
+            1 for r in records for f in r["findings"] if f["severity"] == "info"
+        ),
         "converged": not any(s["auto"] for r in records for s in r["suggestions"]),
     }
     report = {
@@ -338,17 +354,17 @@ def _boxes_by_id(boxes: list[Box]) -> dict[str, Box]:
 
 def _record(
     box: Box,
-    layout: Optional[BoxLayout],
-    bbox: Optional[tuple[int, int, int, int]],
+    layout: BoxLayout | None,
+    bbox: tuple[int, int, int, int] | None,
     collisions: list[dict],
     findings: list[dict],
-    contrast: Optional[float],
-    bg_rgb: Optional[tuple[int, int, int]],
+    contrast: float | None,
+    bg_rgb: tuple[int, int, int] | None,
     font_size: float,
     *,
-    overflow: Optional[dict] = None,
+    overflow: dict | None = None,
     within_tolerance: bool = True,
-    suggestions: Optional[list[dict]] = None,
+    suggestions: list[dict] | None = None,
 ) -> dict[str, Any]:
     inner = None
     if layout is not None:
@@ -360,7 +376,12 @@ def _record(
         }
     painted = None
     if bbox is not None:
-        painted = {"x": bbox[0], "y": bbox[1], "w": bbox[2] - bbox[0], "h": bbox[3] - bbox[1]}
+        painted = {
+            "x": bbox[0],
+            "y": bbox[1],
+            "w": bbox[2] - bbox[0],
+            "h": bbox[3] - bbox[1],
+        }
     return {
         "box_id": box.id,
         "inner": inner,
@@ -381,7 +402,7 @@ def _record(
 def inspect_from_mapping(
     spec: Any,
     *,
-    background: Optional[Image.Image] = None,
+    background: Image.Image | None = None,
     level: str = "preflight",
 ) -> dict[str, Any]:
     """Inspect a spec mapping (or path string) and return the report."""
@@ -400,7 +421,7 @@ def inspect_from_mapping(
 def inspect_spec(
     spec: Any,
     *,
-    background: Optional[Image.Image] = None,
+    background: Image.Image | None = None,
     level: str = "preflight",
 ) -> dict[str, Any]:
     """Inspect a spec path. Alias kept for symmetry with render_spec callers."""

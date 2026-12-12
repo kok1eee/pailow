@@ -230,7 +230,8 @@ Fixed spec:
 
 ```python
 from pailow import (
-    Box, Canvas,
+    Box,
+    Canvas,
     build_schema,
     load_spec_from_mapping,
     render_from_mapping,

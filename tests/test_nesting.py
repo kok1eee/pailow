@@ -28,7 +28,7 @@ class TestBoxNesting:
                 ],
             },
         )
-        canvas, boxes = load_spec(spec_path)
+        _canvas, boxes = load_spec(spec_path)
         assert [b.id for b in boxes] == ["a", "b"]
         assert boxes[0].x == 10
         assert boxes[1].y == 60
@@ -40,11 +40,19 @@ class TestBoxNesting:
                 "canvas": {"width": 400, "height": 300},
                 "boxes": [
                     {"id": "card", "x": 100, "y": 100, "w": 200, "h": 100, "pad": 20},
-                    {"id": "title", "parent": "card", "x": 0, "y": 0, "w": 100, "h": 50, "text": "T"},
+                    {
+                        "id": "title",
+                        "parent": "card",
+                        "x": 0,
+                        "y": 0,
+                        "w": 100,
+                        "h": 50,
+                        "text": "T",
+                    },
                 ],
             },
         )
-        canvas, boxes = load_spec(spec_path)
+        _canvas, boxes = load_spec(spec_path)
         title = next(b for b in boxes if b.id == "title")
         # card の pad 20px 内側 (120, 120) を起点とする
         assert title.x == 120
@@ -58,14 +66,25 @@ class TestBoxNesting:
             {
                 "canvas": {"width": 400, "height": 300},
                 "boxes": [
-                    {"id": "title", "parent": "missing", "x": 0, "y": 0, "w": 50, "h": 50, "text": "T"},
+                    {
+                        "id": "title",
+                        "parent": "missing",
+                        "x": 0,
+                        "y": 0,
+                        "w": 50,
+                        "h": 50,
+                        "text": "T",
+                    },
                 ],
             },
         )
         with pytest.raises(Exception) as exc_info:
             load_spec(spec_path)
         # SpecError.code == "invalid_parent" を含むことを確認
-        assert "invalid_parent" in str(exc_info.value) or "parent" in str(exc_info.value).lower()
+        assert (
+            "invalid_parent" in str(exc_info.value)
+            or "parent" in str(exc_info.value).lower()
+        )
 
     def test_parent_pad_too_large_box_validation(self, tmp_path):
         """親の pad が大きすぎる場合、Box 構築時に ValueError。"""
@@ -74,7 +93,14 @@ class TestBoxNesting:
             {
                 "canvas": {"width": 200, "height": 200},
                 "boxes": [
-                    {"id": "card", "x": 0, "y": 0, "w": 30, "h": 30, "pad": 20},  # pad > w/2
+                    {
+                        "id": "card",
+                        "x": 0,
+                        "y": 0,
+                        "w": 30,
+                        "h": 30,
+                        "pad": 20,
+                    },  # pad > w/2
                     {"id": "child", "parent": "card", "x": 0, "y": 0, "w": 10, "h": 10},
                 ],
             },
@@ -90,9 +116,9 @@ class TestSmartColor:
     """Step 5: color: auto が背景の輝度に応じて 白/黒 を選ぶ。"""
 
     def test_dark_background_white_text(self):
+        from pailow.box import Box
         from pailow.render import _auto_text_color
 
-        from pailow.box import Box, Canvas
         img = Image.new("RGB", (200, 200), (0, 0, 0))  # 真っ黒
         box = Box(id="t", x=0, y=0, w=200, h=200)
         color = _auto_text_color(img, box)
@@ -100,9 +126,9 @@ class TestSmartColor:
         assert color == (255, 255, 255, 255)
 
     def test_bright_background_black_text(self):
+        from pailow.box import Box
         from pailow.render import _auto_text_color
 
-        from pailow.box import Box
         img = Image.new("RGB", (200, 200), (255, 255, 255))  # 真っ白
         box = Box(id="t", x=0, y=0, w=200, h=200)
         color = _auto_text_color(img, box)
@@ -110,9 +136,9 @@ class TestSmartColor:
         assert color == (0, 0, 0, 255)
 
     def test_mid_background(self):
+        from pailow.box import Box
         from pailow.render import _auto_text_color
 
-        from pailow.box import Box
         img = Image.new("RGB", (200, 200), (130, 130, 130))  # グレー
         box = Box(id="t", x=0, y=0, w=200, h=200)
         color = _auto_text_color(img, box)

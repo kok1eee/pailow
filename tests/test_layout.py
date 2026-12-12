@@ -19,9 +19,7 @@ def test_minimal_spec(tmp_path: Path):
         tmp_path / "spec.json",
         {
             "canvas": {"width": 100, "height": 100},
-            "boxes": [
-                {"id": "a", "x": 0, "y": 0, "w": 50, "h": 20, "text": "hi"}
-            ],
+            "boxes": [{"id": "a", "x": 0, "y": 0, "w": 50, "h": 20, "text": "hi"}],
         },
     )
     canvas, boxes = load_spec(p)
@@ -93,14 +91,18 @@ def test_missing_canvas(tmp_path: Path):
     p = _write(tmp_path / "spec.json", {"boxes": []})
     with pytest.raises(SpecError) as exc_info:
         load_spec(p)
-    assert any(e.code == "missing_field" and e.path == "/canvas" for e in [exc_info.value])
+    assert any(
+        e.code == "missing_field" and e.path == "/canvas" for e in [exc_info.value]
+    )
 
 
 def test_missing_boxes(tmp_path: Path):
     p = _write(tmp_path / "spec.json", {"canvas": {"width": 1, "height": 1}})
     with pytest.raises(SpecError) as exc_info:
         load_spec(p)
-    assert any(e.code == "missing_field" and e.path == "/boxes" for e in [exc_info.value])
+    assert any(
+        e.code == "missing_field" and e.path == "/boxes" for e in [exc_info.value]
+    )
 
 
 def test_duplicate_id(tmp_path: Path):
@@ -191,7 +193,7 @@ class TestLLMFriendlyErrors:
         errors = validate_spec(spec, strict=True)
         assert any(e.code == "invalid_color" for e in errors)
         msg = next(e.fix for e in errors if e.code == "invalid_color")
-        assert ("CSS" in msg or "names" in msg)
+        assert "CSS" in msg or "names" in msg
         assert "Example" in msg
         assert "#FF0000" in msg
 
@@ -211,7 +213,9 @@ class TestLLMFriendlyErrors:
     def test_size_zero_message(self):
         spec = self._spec(text="hi", size=0)
         errors = validate_spec(spec, strict=True)
-        assert any(e.code == "out_of_range" and e.path.endswith("/size") for e in errors)
+        assert any(
+            e.code == "out_of_range" and e.path.endswith("/size") for e in errors
+        )
 
     def test_align_invalid_message(self):
         spec = self._spec(text="hi", align="middle")

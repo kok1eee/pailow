@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
-
 
 _ALIGN = {"left", "center", "right"}
 _VALIGN = {"top", "middle", "bottom"}
@@ -18,23 +16,27 @@ class Box:
     h: int
     text: str = ""
     pad: int = 0
-    font: Optional[str] = None
+    font: str | None = None
     size: int = 24
     color: str = "#FFFFFF"
     align: str = "left"
     valign: str = "middle"
     fit: str = "wrap"
     line_spacing: float = 1.2
-    min_size: Optional[int] = None
-    char_size_steps: Optional[tuple] = None
-    parent: Optional[str] = None
-    char_wrap: Optional[int] = None
+    min_size: int | None = None
+    char_size_steps: tuple | None = None
+    parent: str | None = None
+    char_wrap: int | None = None
 
     def __post_init__(self) -> None:
         if self.align not in _ALIGN:
-            raise ValueError(f"align must be one of {sorted(_ALIGN)}, got {self.align!r}")
+            raise ValueError(
+                f"align must be one of {sorted(_ALIGN)}, got {self.align!r}"
+            )
         if self.valign not in _VALIGN:
-            raise ValueError(f"valign must be one of {sorted(_VALIGN)}, got {self.valign!r}")
+            raise ValueError(
+                f"valign must be one of {sorted(_VALIGN)}, got {self.valign!r}"
+            )
         if self.fit not in _FIT:
             raise ValueError(f"fit must be one of {sorted(_FIT)}, got {self.fit!r}")
         if self.w < 0 or self.h < 0:
@@ -51,10 +53,14 @@ class Box:
             if self.min_size < 1:
                 raise ValueError("min_size must be positive if specified")
             if self.min_size > self.size:
-                raise ValueError(f"min_size ({self.min_size}) cannot exceed size ({self.size})")
+                raise ValueError(
+                    f"min_size ({self.min_size}) cannot exceed size ({self.size})"
+                )
         if self.char_size_steps is not None:
             if not isinstance(self.char_size_steps, (list, tuple)):
-                raise ValueError("char_size_steps must be a list of (max_chars, size) tuples")
+                raise ValueError(
+                    "char_size_steps must be a list of (max_chars, size) tuples"
+                )
             prev = -1
             for step in self.char_size_steps:
                 if not (isinstance(step, (list, tuple)) and len(step) == 2):
@@ -63,7 +69,9 @@ class Box:
                     )
                 max_chars, size = int(step[0]), int(step[1])
                 if max_chars <= prev:
-                    raise ValueError("char_size_steps max_chars must be strictly increasing")
+                    raise ValueError(
+                        "char_size_steps max_chars must be strictly increasing"
+                    )
                 if size <= 0:
                     raise ValueError("char_size_steps size must be positive")
                 prev = max_chars

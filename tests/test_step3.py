@@ -110,9 +110,7 @@ class TestValidateSpec:
     def _valid(self) -> dict:
         return {
             "canvas": {"width": 100, "height": 100},
-            "boxes": [
-                {"id": "a", "x": 0, "y": 0, "w": 50, "h": 50, "text": "hi"}
-            ],
+            "boxes": [{"id": "a", "x": 0, "y": 0, "w": 50, "h": 50, "text": "hi"}],
         }
 
     def test_valid_returns_empty(self):
@@ -143,17 +141,23 @@ class TestValidateSpec:
 
     def test_canvas_wrong_type(self):
         errors = validate_spec({"canvas": {"width": "100", "height": 100}, "boxes": []})
-        assert any(e.code == "invalid_type" and e.path == "/canvas/width" for e in errors)
+        assert any(
+            e.code == "invalid_type" and e.path == "/canvas/width" for e in errors
+        )
 
     def test_canvas_negative_dimension(self):
         errors = validate_spec({"canvas": {"width": -1, "height": 100}, "boxes": []})
-        assert any(e.code == "out_of_range" and e.path == "/canvas/width" for e in errors)
+        assert any(
+            e.code == "out_of_range" and e.path == "/canvas/width" for e in errors
+        )
 
     def test_canvas_invalid_color(self):
         errors = validate_spec(
             {"canvas": {"width": 100, "height": 100, "background": "blue"}, "boxes": []}
         )
-        assert any(e.code == "invalid_color" and e.path == "/canvas/background" for e in errors)
+        assert any(
+            e.code == "invalid_color" and e.path == "/canvas/background" for e in errors
+        )
 
     def test_boxes_not_array(self):
         errors = validate_spec(
@@ -201,7 +205,9 @@ class TestValidateSpec:
             "boxes": [{"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "align": "middle"}],
         }
         errors = validate_spec(spec)
-        assert any(e.code == "invalid_enum" and e.path == "/boxes/0/align" for e in errors)
+        assert any(
+            e.code == "invalid_enum" and e.path == "/boxes/0/align" for e in errors
+        )
 
     def test_box_invalid_color(self):
         spec = {
@@ -209,14 +215,14 @@ class TestValidateSpec:
             "boxes": [{"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "color": "red"}],
         }
         errors = validate_spec(spec)
-        assert any(e.code == "invalid_color" and e.path == "/boxes/0/color" for e in errors)
+        assert any(
+            e.code == "invalid_color" and e.path == "/boxes/0/color" for e in errors
+        )
 
     def test_box_padding_too_large(self):
         spec = {
             "canvas": {"width": 100, "height": 100},
-            "boxes": [
-                {"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "pad": 20}
-            ],
+            "boxes": [{"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "pad": 20}],
         }
         errors = validate_spec(spec)
         pad_errors = [e for e in errors if e.code == "padding_too_large"]
@@ -260,9 +266,7 @@ class TestValidateSpec:
     def test_paths_are_json_pointer(self):
         spec = {
             "canvas": {"width": 100, "height": 100},
-            "boxes": [
-                {"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "color": "bad"}
-            ],
+            "boxes": [{"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "color": "bad"}],
         }
         errors = validate_spec(spec)
         assert errors[0].path.startswith("/")
@@ -283,7 +287,16 @@ class TestValidateSpec:
         spec = {
             "canvas": {"width": 100, "height": 100},
             "boxes": [
-                {"id": "a", "x": -1, "y": -1, "w": -1, "h": -1, "align": "x", "valign": "x", "fit": "x"},
+                {
+                    "id": "a",
+                    "x": -1,
+                    "y": -1,
+                    "w": -1,
+                    "h": -1,
+                    "align": "x",
+                    "valign": "x",
+                    "fit": "x",
+                },
             ],
         }
         errors = validate_spec(spec)
@@ -293,7 +306,14 @@ class TestValidateSpec:
         spec = {
             "canvas": {"width": 100, "height": 100},
             "boxes": [
-                {"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "font": "/nonexistent.ttf"}
+                {
+                    "id": "a",
+                    "x": 0,
+                    "y": 0,
+                    "w": 10,
+                    "h": 10,
+                    "font": "/nonexistent.ttf",
+                }
             ],
         }
         errors = validate_spec(spec, level="preflight")
@@ -311,7 +331,9 @@ class TestValidateSpec:
     def test_strict_rejects_unknown_box_field(self):
         spec = {
             "canvas": {"width": 100, "height": 100},
-            "boxes": [{"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "vert_align": "top"}],
+            "boxes": [
+                {"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "vert_align": "top"}
+            ],
         }
         errors = validate_spec(spec, strict=True)
         assert any(e.code == "unknown_field" and "vert_align" in e.path for e in errors)
@@ -322,7 +344,9 @@ class TestValidateSpec:
             "boxes": [{"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "size": 0}],
         }
         errors = validate_spec(spec)
-        assert any(e.code == "out_of_range" and e.path == "/boxes/0/size" for e in errors)
+        assert any(
+            e.code == "out_of_range" and e.path == "/boxes/0/size" for e in errors
+        )
 
     def test_size_invalid_type(self):
         spec = {
@@ -330,7 +354,9 @@ class TestValidateSpec:
             "boxes": [{"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "size": "big"}],
         }
         errors = validate_spec(spec)
-        assert any(e.code == "invalid_type" and e.path == "/boxes/0/size" for e in errors)
+        assert any(
+            e.code == "invalid_type" and e.path == "/boxes/0/size" for e in errors
+        )
 
 
 class TestSchema:
@@ -380,7 +406,10 @@ class TestSchema:
         schema = build_schema()
         # Spot check that all field values are within the schema's enum
         for enum_field in ("align", "valign", "fit"):
-            assert spec["boxes"][0][enum_field] in schema["$defs"]["box"]["properties"][enum_field]["enum"]
+            assert (
+                spec["boxes"][0][enum_field]
+                in schema["$defs"]["box"]["properties"][enum_field]["enum"]
+            )
 
 
 class TestInMemoryAPI:
@@ -396,13 +425,22 @@ class TestInMemoryAPI:
         assert exc_info.value.code == "invalid_enum"
 
     def test_render_from_mapping_dict(self):
-        from pailow import render_from_mapping
         from PIL import Image
+
+        from pailow import render_from_mapping
 
         spec = {
             "canvas": {"width": 200, "height": 100, "background": "#FF0000"},
             "boxes": [
-                {"id": "a", "x": 10, "y": 10, "w": 180, "h": 80, "text": "x", "size": 20}
+                {
+                    "id": "a",
+                    "x": 10,
+                    "y": 10,
+                    "w": 180,
+                    "h": 80,
+                    "text": "x",
+                    "size": 20,
+                }
             ],
         }
         img = render_from_mapping(spec)
@@ -410,8 +448,9 @@ class TestInMemoryAPI:
         assert img.size == (200, 100)
 
     def test_render_from_mapping_with_path_background(self, tmp_path):
-        from pailow import render_from_mapping
         from PIL import Image
+
+        from pailow import render_from_mapping
 
         bg = tmp_path / "bg.png"
         Image.new("RGB", (200, 100), (0, 0, 255)).save(bg)
@@ -440,7 +479,15 @@ class TestInMemoryAPI:
         spec = {
             "canvas": {"width": 200, "height": 100},
             "boxes": [
-                {"id": "ok", "x": 0, "y": 0, "w": 200, "h": 100, "text": "hi", "size": 20}
+                {
+                    "id": "ok",
+                    "x": 0,
+                    "y": 0,
+                    "w": 200,
+                    "h": 100,
+                    "text": "hi",
+                    "size": 20,
+                }
             ],
         }
         results = analyze_from_mapping(spec)
@@ -452,20 +499,11 @@ class TestInMemoryAPI:
 class TestLibraryExports:
     def test_all_exports_importable(self):
         from pailow import (
-            Box,
-            Canvas,
-            SpecError,
-            analyze,
-            analyze_from_mapping,
-            build_schema,
             load_spec,
-            load_spec_from_mapping,
-            parse_color,
             render,
-            render_from_mapping,
-            schema_version,
             validate_spec,
         )
+
         # All are callable / classes
         assert callable(render)
         assert callable(load_spec)
@@ -485,7 +523,9 @@ class TestGallery:
                 continue
             data = json.loads(spec_path.read_text(encoding="utf-8"))
             errors = validate_spec(data, level="schema")
-            assert not errors, f"{spec_path.name} should be valid: {[e.to_dict() for e in errors]}"
+            assert not errors, (
+                f"{spec_path.name} should be valid: {[e.to_dict() for e in errors]}"
+            )
 
     def test_broken_example_expected_invalid(self):
         from pathlib import Path
@@ -515,13 +555,13 @@ class TestGallery:
             capture_output=True,
             text=True,
             cwd=Path(__file__).parent.parent,
+            check=False,
         )
-        assert result.returncode == 0, f"stderr: {result.stderr}\nstdout: {result.stdout}"
+        assert result.returncode == 0, (
+            f"stderr: {result.stderr}\nstdout: {result.stdout}"
+        )
         sheet = (
-            Path(__file__).parent.parent
-            / "examples"
-            / "gallery"
-            / "_contact_sheet.png"
+            Path(__file__).parent.parent / "examples" / "gallery" / "_contact_sheet.png"
         )
         assert sheet.exists()
 
@@ -529,8 +569,13 @@ class TestGallery:
 class TestValidateCli:
     def test_schema_command_outputs_json(self):
         import subprocess
+
         result = subprocess.run(
-            ["pailow", "schema"], capture_output=True, text=True, cwd=Path.cwd()
+            ["pailow", "schema"],
+            capture_output=True,
+            text=True,
+            cwd=Path.cwd(),
+            check=False,
         )
         assert result.returncode == 0
         data = json.loads(result.stdout)
@@ -539,14 +584,19 @@ class TestValidateCli:
 
     def test_schema_pretty(self):
         import subprocess
+
         result = subprocess.run(
-            ["pailow", "schema", "--pretty"], capture_output=True, text=True
+            ["pailow", "schema", "--pretty"],
+            capture_output=True,
+            text=True,
+            check=False,
         )
         assert result.returncode == 0
         assert "\n  " in result.stdout  # indented
 
     def test_validate_valid(self, tmp_path):
         import subprocess
+
         spec = tmp_path / "ok.json"
         spec.write_text(
             json.dumps(
@@ -557,40 +607,55 @@ class TestValidateCli:
             )
         )
         result = subprocess.run(
-            ["pailow", "validate", str(spec)], capture_output=True, text=True
+            ["pailow", "validate", str(spec)],
+            capture_output=True,
+            text=True,
+            check=False,
         )
         assert result.returncode == 0
         assert "OK" in result.stdout
 
     def test_validate_invalid_exits_1(self, tmp_path):
         import subprocess
+
         spec = tmp_path / "bad.json"
         spec.write_text(
             json.dumps(
                 {
                     "canvas": {"width": 100, "height": 100},
-                    "boxes": [{"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "align": "x"}],
+                    "boxes": [
+                        {"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "align": "x"}
+                    ],
                 }
             )
         )
         result = subprocess.run(
-            ["pailow", "validate", str(spec)], capture_output=True, text=True
+            ["pailow", "validate", str(spec)],
+            capture_output=True,
+            text=True,
+            check=False,
         )
         assert result.returncode == 1
 
     def test_validate_json_output(self, tmp_path):
         import subprocess
+
         spec = tmp_path / "bad.json"
         spec.write_text(
             json.dumps(
                 {
                     "canvas": {"width": 100, "height": 100},
-                    "boxes": [{"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "align": "x"}],
+                    "boxes": [
+                        {"id": "a", "x": 0, "y": 0, "w": 10, "h": 10, "align": "x"}
+                    ],
                 }
             )
         )
         result = subprocess.run(
-            ["pailow", "validate", str(spec), "--json"], capture_output=True, text=True
+            ["pailow", "validate", str(spec), "--json"],
+            capture_output=True,
+            text=True,
+            check=False,
         )
         assert result.returncode == 1
         data = json.loads(result.stdout)
@@ -600,19 +665,25 @@ class TestValidateCli:
 
     def test_validate_missing_spec(self, tmp_path):
         import subprocess
+
         result = subprocess.run(
             ["pailow", "validate", str(tmp_path / "nope.json")],
             capture_output=True,
             text=True,
+            check=False,
         )
         assert result.returncode == 1
 
     def test_validate_invalid_json(self, tmp_path):
         import subprocess
+
         spec = tmp_path / "bad.json"
         spec.write_text("{not json", encoding="utf-8")
         result = subprocess.run(
-            ["pailow", "validate", str(spec), "--json"], capture_output=True, text=True
+            ["pailow", "validate", str(spec), "--json"],
+            capture_output=True,
+            text=True,
+            check=False,
         )
         assert result.returncode == 1
         data = json.loads(result.stdout)
@@ -622,4 +693,5 @@ class TestValidateCli:
 
 def _import_validate():
     from pailow import validate_spec
+
     return validate_spec

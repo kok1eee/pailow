@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 from typing import cast
 
@@ -13,9 +12,8 @@ import pytest
 from PIL import Image
 
 from pailow.annotate import annotate
-from pailow.box import Canvas
+from pailow.box import Box, Canvas
 from pailow.inspect import inspect_canvas
-from pailow.box import Box
 from pailow.pixels import rgb_pixels
 
 PAILOW = shutil.which("pailow")
@@ -71,7 +69,6 @@ def test_annotate_never_raises_on_tiny_canvas(width: int, height: int) -> None:
 
 def test_annotate_is_translucent_not_opaque() -> None:
     """collision の塗りは alpha_composite で合成される（不透明な上書きにならない）。"""
-    from PIL import ImageDraw
 
     from pailow.box import Box
 
@@ -112,6 +109,7 @@ def test_cli_fix_writes_only_the_fixed_file(tmp_path: Path) -> None:
         _pailow_cmd("inspect", str(spec_path), "--fix", "--fix-out", str(fixed_path)),
         capture_output=True,
         text=True,
+        check=False,
     )
     # auto 修正できない警告が残る場合があるため 0 か 2
     assert result.returncode in (0, 2)
@@ -125,14 +123,18 @@ def test_cli_fix_writes_only_the_fixed_file(tmp_path: Path) -> None:
 def test_cli_inspect_exit_codes(tmp_path: Path) -> None:
     good = tmp_path / "good.json"
     good.write_text(json.dumps(_spec()), encoding="utf-8")
-    ok = subprocess.run(_pailow_cmd("inspect", str(good)), capture_output=True, text=True)
+    ok = subprocess.run(
+        _pailow_cmd("inspect", str(good)), capture_output=True, text=True, check=False
+    )
     assert ok.returncode == 0
 
     bad = tmp_path / "bad.json"
     bad_spec = _spec()
     bad_spec["boxes"][0]["color"] = "#000000"
     bad.write_text(json.dumps(bad_spec), encoding="utf-8")
-    failing = subprocess.run(_pailow_cmd("inspect", str(bad)), capture_output=True, text=True)
+    failing = subprocess.run(
+        _pailow_cmd("inspect", str(bad)), capture_output=True, text=True, check=False
+    )
     assert failing.returncode == 1
 
 
@@ -145,6 +147,7 @@ def test_cli_annotate_writes_png(tmp_path: Path) -> None:
         _pailow_cmd("inspect", str(spec_path), "--annotate", str(out_png), "--json"),
         capture_output=True,
         text=True,
+        check=False,
     )
     assert out_png.exists()
     assert result.stdout.strip().startswith("{")

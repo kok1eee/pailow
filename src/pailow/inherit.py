@@ -23,13 +23,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 
 def resolve_inheritance(
     spec: dict[str, Any],
     base_dir: Path,
-    seen: Optional[set[Path]] = None,
+    seen: set[Path] | None = None,
 ) -> dict[str, Any]:
     """spec の `extends` を再帰的に解決してマージ済み dict を返す。
 

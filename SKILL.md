@@ -175,12 +175,17 @@ of the correction loop.
 
 ```python
 from pailow import (
-    Box, Canvas, build_schema, load_spec_from_mapping,
-    render_from_mapping, validate_spec, SpecError,
+    Box,
+    Canvas,
+    build_schema,
+    load_spec_from_mapping,
+    render_from_mapping,
+    validate_spec,
+    SpecError,
 )
 from pathlib import Path
 
-errors = validate_spec(spec_dict)          # 1. validate
+errors = validate_spec(spec_dict)  # 1. validate
 if errors:
     for e in errors:
         print(e.code, e.path, e.fix)
@@ -203,16 +208,16 @@ pailow from a test script without making production code depend on it:
 from pailow import measure_image
 
 report = measure_image(
-    "out/01_poster.png",                 # the pipeline's output
+    "out/01_poster.png",  # the pipeline's output
     [{"id": "title", "x": 40, "y": 90, "w": 1120, "h": 240, "pad": 8}],
-    background="out/01_poster_bg.png",   # same size, text-free
+    background="out/01_poster_bg.png",  # same size, text-free
 )
 
 box = report["boxes"][0]
-box["painted"]            # measured ink rect: {"x","y","w","h"} or None
-box["overflow"]           # {"right": 13} when ink crosses the intended rect
-box["suggested_adjust"]   # {"dx": -13, "dy": 0, "resize_required": False}
-box["contrast"]           # WCAG ratio between measured text and measured background
+box["painted"]  # measured ink rect: {"x","y","w","h"} or None
+box["overflow"]  # {"right": 13} when ink crosses the intended rect
+box["suggested_adjust"]  # {"dx": -13, "dy": 0, "resize_required": False}
+box["contrast"]  # WCAG ratio between measured text and measured background
 ```
 
 - Pass a text-free `background` of the same size, or omit it and let pailow

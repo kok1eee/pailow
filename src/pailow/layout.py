@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from pailow.box import Box, Canvas, parse_color
 from pailow.errors import _MAX_ERRORS, SpecError
-
 
 _ALIGN_VALUES = ("left", "center", "right")
 _VALIGN_VALUES = ("top", "middle", "bottom")
@@ -46,7 +45,9 @@ def _is_number(v: Any) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
-def _validate_canvas(spec: dict, errors: list[SpecError], strict: bool) -> Optional[Canvas]:
+def _validate_canvas(
+    spec: dict, errors: list[SpecError], strict: bool
+) -> Canvas | None:
     if strict:
         for unknown in set(spec) - _ROOT_ALLOWED_KEYS:
             errors.append(
@@ -155,7 +156,8 @@ def _validate_canvas(spec: dict, errors: list[SpecError], strict: bool) -> Optio
                 )
 
     if any(
-        e.path.startswith("/canvas/width") or e.path.startswith("/canvas/height") for e in errors
+        e.path.startswith("/canvas/width") or e.path.startswith("/canvas/height")
+        for e in errors
     ):
         return None
 
@@ -168,7 +170,7 @@ def _validate_canvas(spec: dict, errors: list[SpecError], strict: bool) -> Optio
 
 def _validate_boxes(
     raw_boxes: Any,
-    canvas: Optional[Canvas],
+    canvas: Canvas | None,
     errors: list[SpecError],
     strict: bool = False,
 ) -> list[Box]:
@@ -344,7 +346,11 @@ def _validate_boxes(
                 )
             )
 
-        if "font" in raw and raw["font"] is not None and not isinstance(raw["font"], str):
+        if (
+            "font" in raw
+            and raw["font"] is not None
+            and not isinstance(raw["font"], str)
+        ):
             errors.append(
                 SpecError(
                     code="invalid_type",
@@ -570,7 +576,8 @@ def _validate_boxes(
                 ),
                 parent=(
                     str(raw["parent"])
-                    if isinstance(raw.get("parent"), str) and raw["parent"]  # 空文字を除外
+                    if isinstance(raw.get("parent"), str)
+                    and raw["parent"]  # 空文字を除外
                     else None
                 ),
                 char_wrap=(
@@ -607,7 +614,9 @@ def _expected_for(field: str) -> str:
     }.get(field, "value")
 
 
-def validate_spec(data: Any, *, level: str = "schema", strict: bool = False) -> list[SpecError]:
+def validate_spec(
+    data: Any, *, level: str = "schema", strict: bool = False
+) -> list[SpecError]:
     errors: list[SpecError] = []
 
     if not isinstance(data, dict):
@@ -645,7 +654,7 @@ def validate_spec(data: Any, *, level: str = "schema", strict: bool = False) -> 
 
 def _validate_preflight(
     data: dict[str, Any],
-    canvas: Optional[Canvas],
+    canvas: Canvas | None,
     boxes: list[Box],
     errors: list[SpecError],
 ) -> None:
@@ -679,7 +688,9 @@ def _truncate(errors: list[SpecError]) -> list[SpecError]:
     return errors
 
 
-def load_spec_from_mapping(data: Any, *, level: str = "schema") -> tuple[Canvas, list[Box]]:
+def load_spec_from_mapping(
+    data: Any, *, level: str = "schema"
+) -> tuple[Canvas, list[Box]]:
     errors = validate_spec(data, level=level)
     if errors:
         raise errors[0]

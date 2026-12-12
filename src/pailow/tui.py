@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Optional
+from typing import ClassVar
 
 from PIL import Image as PILImage
 from textual.app import App, ComposeResult
@@ -39,7 +39,7 @@ class PailowTUI(App):
     }
     """
 
-    BINDINGS = [
+    BINDINGS: ClassVar[list[Binding | tuple[str, str] | tuple[str, str, str]]] = [
         Binding("up", "move(0, -10)", "y -= 10"),
         Binding("down", "move(0, 10)", "y += 10"),
         Binding("left", "move(-10, 0)", "x -= 10"),
@@ -53,15 +53,15 @@ class PailowTUI(App):
     def __init__(
         self,
         spec_path: Path,
-        image: Optional[Path] = None,
-        output: Optional[Path] = None,
+        image: Path | None = None,
+        output: Path | None = None,
     ) -> None:
         super().__init__()
         self.spec_path = spec_path
         self.image = image
         self.output = output
         self.spec_data: dict = {}
-        self.canvas: Optional[Canvas] = None
+        self.canvas: Canvas | None = None
         self.boxes: list[Box] = []
         self.selected_idx = 0
         self.dirty = False
@@ -146,5 +146,5 @@ class PailowTUI(App):
                     f"preview saved: {self.output}\n"
                     f"size: {canvas.width}x{canvas.height}"
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - TUI で全例外を通知する
                 self.notify(f"render error: {e}", severity="error")

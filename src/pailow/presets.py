@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from typing import Any
 
-
 PRESETS: dict[str, dict[str, Any]] = {
     "headline": {
         "size": 64,
@@ -57,8 +56,7 @@ def apply_preset(box_data: dict[str, Any], preset_name: str) -> dict[str, Any]:
     """
     if preset_name not in PRESETS:
         raise KeyError(
-            f"unknown preset: {preset_name!r}. "
-            f"Available: {', '.join(PRESETS)}"
+            f"unknown preset: {preset_name!r}. Available: {', '.join(PRESETS)}"
         )
     preset = PRESETS[preset_name]
     result = dict(preset)

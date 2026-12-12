@@ -84,14 +84,14 @@ pailow inspect spec.json -i bg.png --annotate debug.png
 from pailow import measure_image
 
 report = measure_image(
-    "out/01_poster.png",                 # パイプラインの出力
+    "out/01_poster.png",  # パイプラインの出力
     [{"id": "title", "x": 40, "y": 90, "w": 1120, "h": 240, "pad": 8}],
-    background="out/01_poster_bg.png",   # 同サイズ・文字抜き（省略時は bg_color 単色）
+    background="out/01_poster_bg.png",  # 同サイズ・文字抜き（省略時は bg_color 単色）
 )
 box = report["boxes"][0]
-assert box["painted"] is not None          # 文字が描かれている
+assert box["painted"] is not None  # 文字が描かれている
 assert not box["overflow"], box["overflow"]  # はみ出していない
-assert box["contrast"] >= 4.5              # 読める
+assert box["contrast"] >= 4.5  # 読める
 ```
 
 - `suggested_adjust` = `{"dx", "dy", "resize_required"}`。片側はみ出しを最小移動で直す値

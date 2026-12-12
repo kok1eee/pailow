@@ -6,9 +6,7 @@ import json
 import subprocess
 from pathlib import Path
 
-import pytest
 from PIL import Image
-
 
 PAILOW = ["pailow"]
 
@@ -18,7 +16,11 @@ def _write_spec(path: Path, **box_overrides) -> Path:
         "canvas": {"width": 200, "height": 100, "background": "#FFFFFF"},
         "boxes": [
             {
-                "id": "t", "x": 10, "y": 10, "w": 180, "h": 80,
+                "id": "t",
+                "x": 10,
+                "y": 10,
+                "w": 180,
+                "h": 80,
                 "text": "hello",
                 "size": 24,
             }
@@ -97,7 +99,9 @@ class TestDiffCLI:
         b = _write_spec(tmp_path / "b.json")
         result = subprocess.run(
             [*PAILOW, "diff", str(a), str(b)],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         assert result.returncode == 0
         assert "identical" in result.stdout
@@ -107,7 +111,9 @@ class TestDiffCLI:
         b = _write_spec(tmp_path / "b.json", text="world")
         result = subprocess.run(
             [*PAILOW, "diff", str(a), str(b)],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         assert result.returncode == 0
         # unified diff 出力に "-" や "+" が出る
@@ -120,7 +126,9 @@ class TestDiffCLI:
         Image.new("RGB", (10, 10), (255, 0, 0)).save(b)
         result = subprocess.run(
             [*PAILOW, "diff", str(a), str(b), "--json"],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         assert result.returncode == 0
         data = json.loads(result.stdout)
@@ -130,7 +138,9 @@ class TestDiffCLI:
         b = _write_spec(tmp_path / "b.json")
         result = subprocess.run(
             [*PAILOW, "diff", str(tmp_path / "missing.json"), str(b)],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         assert result.returncode == 1
         assert "not found" in result.stderr
@@ -141,7 +151,9 @@ class TestDiffCLI:
         Image.new("RGB", (10, 10), (0, 0, 0)).save(img)
         result = subprocess.run(
             [*PAILOW, "diff", str(a), str(img)],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         assert result.returncode == 1
         assert "different file types" in result.stderr

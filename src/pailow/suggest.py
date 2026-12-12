@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import replace
-from typing import Any, Optional
+from typing import Any
 
 from PIL import Image, ImageDraw
 
@@ -41,7 +41,7 @@ def _measure(box: Box) -> tuple[bool, float, float]:
     return (max_w <= inner_w and total_h <= inner_h), float(max_w), float(total_h)
 
 
-def _find_fitting_size(box: Box, overflow: Optional[dict[str, int]] = None) -> Optional[int]:
+def _find_fitting_size(box: Box, overflow: dict[str, int] | None = None) -> int | None:
     """Largest size below the current one that fits.
 
     The starting point uses the linear estimate from the *measured* overflow in
@@ -49,7 +49,7 @@ def _find_fitting_size(box: Box, overflow: Optional[dict[str, int]] = None) -> O
     layout code. Metrics alone can call a text "fitting" while its ink still
     overshoots, so the estimate matters.
     """
-    current = int(round(box.size))
+    current = round(box.size)
     overflow = overflow or {}
     horizontal = max(overflow.get("left", 0), overflow.get("right", 0))
     vertical = max(overflow.get("top", 0), overflow.get("bottom", 0))
@@ -70,7 +70,7 @@ def _find_fitting_size(box: Box, overflow: Optional[dict[str, int]] = None) -> O
     return None
 
 
-def _find_fitting_min_size(box: Box) -> Optional[int]:
+def _find_fitting_min_size(box: Box) -> int | None:
     """Largest min_size below the current one that lets shrink fit. None if none.
 
     Walks down one step at a time so the suggested `min_size` is the tightest
@@ -99,9 +99,9 @@ def suggest_for_box(
     findings: list[dict],
     *,
     bg_rgb: tuple[int, int, int],
-    current_contrast: Optional[float],
+    current_contrast: float | None,
     font_size: float,
-    overflow: Optional[dict[str, int]] = None,
+    overflow: dict[str, int] | None = None,
 ) -> list[dict]:
     """Build suggestions for one box from its findings."""
     out: list[dict] = []
@@ -148,7 +148,7 @@ def suggest_for_box(
                     _suggestion(
                         box,
                         "set_size",
-                        {"from": int(round(box.size)), "to": new_size},
+                        {"from": round(box.size), "to": new_size},
                         "ink overflows the inner rect",
                         True,
                     )
@@ -187,7 +187,9 @@ def suggest_for_box(
             gain = contrast_ratio(_hex_to_rgb(want), bg_rgb) - (current_contrast or 0.0)
             if gain > 0.1:
                 out.append(
-                    _suggestion(box, "set_color", {"from": box.color, "to": want}, reason, True)
+                    _suggestion(
+                        box, "set_color", {"from": box.color, "to": want}, reason, True
+                    )
                 )
 
     if "collision" in codes:
@@ -259,7 +261,9 @@ def apply_suggestions(data: dict[str, Any], suggestions: list[dict]) -> dict[str
     `set_size`, `set_min_size`, `set_color`.
     """
     out = copy.deepcopy(data)
-    by_id = {box.get("id"): box for box in out.get("boxes", []) if isinstance(box, dict)}
+    by_id = {
+        box.get("id"): box for box in out.get("boxes", []) if isinstance(box, dict)
+    }
     for item in suggestions:
         if not item.get("auto"):
             continue

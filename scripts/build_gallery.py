@@ -15,7 +15,6 @@ from pailow import (
     validate_spec,
 )
 
-
 HERE = Path(__file__).parent
 GALLERY = HERE.parent / "examples" / "gallery"
 OUT_DIR = GALLERY / "_build"
@@ -51,11 +50,21 @@ def _process_spec(spec_path: Path) -> tuple[Path, dict, list[dict], dict]:
 
     if is_broken:
         errors = validate_spec(data, level="schema")
-        return spec_path, {"valid": False, "errors": [e.to_dict() for e in errors], "expected": True}, [], {"skipped": True}
+        return (
+            spec_path,
+            {"valid": False, "errors": [e.to_dict() for e in errors], "expected": True},
+            [],
+            {"skipped": True},
+        )
 
     errors = validate_spec(data, level="schema")
     if errors:
-        return spec_path, {"valid": False, "errors": [e.to_dict() for e in errors]}, [], {}
+        return (
+            spec_path,
+            {"valid": False, "errors": [e.to_dict() for e in errors]},
+            [],
+            {},
+        )
 
     canvas, _boxes = load_spec_from_mapping(data)
     fit = analyze_from_mapping(data)
@@ -67,10 +76,15 @@ def _process_spec(spec_path: Path) -> tuple[Path, dict, list[dict], dict]:
     _generate_bg(canvas.width, canvas.height, bg_path)
     img = render_from_mapping(data, background=bg_path)
     img.save(out_path)
-    return spec_path, {"valid": True, "errors": []}, fit, {
-        "rendered": out_path,
-        "fits": fits_all,
-    }
+    return (
+        spec_path,
+        {"valid": True, "errors": []},
+        fit,
+        {
+            "rendered": out_path,
+            "fits": fits_all,
+        },
+    )
 
 
 def main() -> int:

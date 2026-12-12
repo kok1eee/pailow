@@ -18,7 +18,6 @@ title は card の pad 20px 内側 (つまり (120, 120) 起点) を (0, 0) と�
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Optional
 
 from pailow.box import Box
 from pailow.errors import SpecError

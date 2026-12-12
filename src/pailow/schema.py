@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Any
 
-
 SCHEMA_VERSION = "1.0"
 PAILOW_VERSION = "0.3.0"
 

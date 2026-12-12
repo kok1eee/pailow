@@ -7,7 +7,6 @@ import platform
 import subprocess
 import sys
 from pathlib import Path
-from typing import Optional
 
 import typer
 from PIL import Image
@@ -18,7 +17,12 @@ from pailow import __version__, build_schema, schema_version, validate_spec
 from pailow.diff import diff_images, diff_specs
 from pailow.errors import SpecError
 from pailow.gallery import GALLERY_IDS, get_gallery_item, render_gallery_example
-from pailow.history import get_history_dir, get_history_entry, list_history, save_to_history
+from pailow.history import (
+    get_history_dir,
+    get_history_entry,
+    list_history,
+    save_to_history,
+)
 from pailow.layout import load_spec
 from pailow.render import analyze, render
 from pailow.tui import PailowTUI
@@ -270,7 +274,7 @@ def fit_cmd(
 @app.command("render")
 def render_cmd(
     spec: Path = typer.Argument(..., help="Path to JSON spec"),
-    image: Optional[Path] = typer.Option(
+    image: Path | None = typer.Option(
         None, "-i", "--image", help="Background image path."
     ),
     output: Path = typer.Option(..., "-o", "--out", help="Output image path."),
@@ -290,7 +294,7 @@ def render_cmd(
         err_console.print(f"[red]error:[/red] {e}")
         raise typer.Exit(code=1)
 
-    background: Optional[Image.Image] = None
+    background: Image.Image | None = None
     if image is not None:
         if not image.exists():
             err_console.print(f"[red]error:[/red] background image not found: {image}")
@@ -298,7 +302,9 @@ def render_cmd(
         background = Image.open(image)
 
     try:
-        result = render(canvas, boxes, background=background, draw_boxes=draw_boxes_flag)
+        result = render(
+            canvas, boxes, background=background, draw_boxes=draw_boxes_flag
+        )
     except (FileNotFoundError, ValueError) as e:
         err_console.print(f"[red]error:[/red] {e}")
         raise typer.Exit(code=1)
@@ -314,23 +320,29 @@ def render_cmd(
 @app.command("inspect")
 def inspect_cmd(
     spec: Path = typer.Argument(..., help="Path to JSON spec"),
-    image: Optional[Path] = typer.Option(
+    image: Path | None = typer.Option(
         None, "-i", "--image", help="Background image path."
     ),
     json_output: bool = typer.Option(
         False, "--json", help="Emit machine-readable JSON."
     ),
-    annotate_out: Optional[Path] = typer.Option(
-        None, "--annotate", help="Write an annotated PNG showing intended vs painted ink."
+    annotate_out: Path | None = typer.Option(
+        None,
+        "--annotate",
+        help="Write an annotated PNG showing intended vs painted ink.",
     ),
-    label_font: Optional[Path] = typer.Option(
-        None, "--label-font", help="Font file for annotation labels (default: Pillow built-in)."
+    label_font: Path | None = typer.Option(
+        None,
+        "--label-font",
+        help="Font file for annotation labels (default: Pillow built-in).",
     ),
     fix: bool = typer.Option(
         False, "--fix", help="Apply auto-fixable suggestions and write a fixed spec."
     ),
-    fix_out: Optional[Path] = typer.Option(
-        None, "--fix-out", help="Where to write the fixed spec (default: <spec>.fixed.json)."
+    fix_out: Path | None = typer.Option(
+        None,
+        "--fix-out",
+        help="Where to write the fixed spec (default: <spec>.fixed.json).",
     ),
     loop: int = typer.Option(
         0, "--loop", help="Iterate measure -> fix up to N times (max 8)."
@@ -364,7 +376,7 @@ def inspect_cmd(
         err_console.print(f"[red]error:[/red] invalid JSON: {e}")
         raise typer.Exit(code=1)
 
-    background: Optional[Image.Image] = None
+    background: Image.Image | None = None
     if image is not None:
         if not image.exists():
             err_console.print(f"[red]error:[/red] background image not found: {image}")
@@ -453,10 +465,16 @@ def _print_inspect_table(report: dict, spec: Path) -> None:
     table.add_column("findings", justify="left")
     for record in report.get("boxes", []):
         ink = "[green]ok[/green]" if record["visible"] else "[red]none[/red]"
-        overflow = ", ".join(f"{k}+{v}" for k, v in (record.get("overflow") or {}).items())
-        contrast = "-" if record.get("contrast") is None else f"{record['contrast']:.1f}"
+        overflow = ", ".join(
+            f"{k}+{v}" for k, v in (record.get("overflow") or {}).items()
+        )
+        contrast = (
+            "-" if record.get("contrast") is None else f"{record['contrast']:.1f}"
+        )
         findings = ", ".join(
-            f"{f['code']}" for f in record.get("findings", []) if f["severity"] != "info"
+            f"{f['code']}"
+            for f in record.get("findings", [])
+            if f["severity"] != "info"
         )
         table.add_row(record["box_id"], ink, overflow or "-", contrast, findings or "-")
     console.print(table)
@@ -540,7 +558,9 @@ def validate_cmd(
             fix=f"file is not valid JSON: {e.msg} at line {e.lineno} column {e.colno}",
         )
         if json_output:
-            typer.echo(_json.dumps({"valid": False, "errors": [err_obj.to_dict()]}, indent=2))
+            typer.echo(
+                _json.dumps({"valid": False, "errors": [err_obj.to_dict()]}, indent=2)
+            )
         else:
             err_console.print(f"[red]error:[/red] {err_obj.message}")
         raise typer.Exit(code=1)
@@ -566,8 +586,7 @@ def validate_cmd(
         for e in errors:
             loc = f"[bold]{e.path}[/bold] " if e.path else ""
             console.print(
-                f"[red]{e.code}[/red] {loc}{e.fix}  "
-                f"[dim](expected: {e.expected})[/dim]"
+                f"[red]{e.code}[/red] {loc}{e.fix}  [dim](expected: {e.expected})[/dim]"
             )
 
     if errors:
@@ -591,15 +610,15 @@ def gallery_cmd(
     list_ids: bool = typer.Option(
         False, "--list", help="List available few-shot example IDs."
     ),
-    show: Optional[str] = typer.Option(
+    show: str | None = typer.Option(
         None,
         "--show",
         help="Print the JSON spec for the given gallery id (or render to -o).",
     ),
-    image: Optional[Path] = typer.Option(
+    image: Path | None = typer.Option(
         None, "-i", "--image", help="Background image path (only with --show)."
     ),
-    output: Optional[Path] = typer.Option(
+    output: Path | None = typer.Option(
         None, "-o", "--out", help="Render the example to this PNG (only with --show)."
     ),
 ) -> None:
@@ -633,7 +652,7 @@ def gallery_cmd(
 
     try:
         result = render_gallery_example(show, background=background)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI 境界で全例外を表示する
         err_console.print(f"[red]error:[/red] failed to render gallery example: {e}")
         raise typer.Exit(code=1)
 
@@ -642,15 +661,13 @@ def gallery_cmd(
     typer.echo(f"wrote: {output}")
 
 
-def _render_one_to_output(
-    spec: Path, image: Optional[Path], output: Path
-) -> None:
+def _render_one_to_output(spec: Path, image: Path | None, output: Path) -> None:
     """watch 用ヘルパー: spec を読み込んで 1 枚レンダリングして保存する。"""
     from pailow.box import Canvas
     from pailow.layout import load_spec
 
     canvas, boxes = load_spec(spec)
-    background: Optional[Image.Image] = None
+    background: Image.Image | None = None
     if image is not None:
         if not image.exists():
             raise FileNotFoundError(f"background image not found: {image}")
@@ -663,7 +680,7 @@ def _render_one_to_output(
     result.save(output)
 
 
-def _detect_inline_image_terminal() -> Optional[str]:
+def _detect_inline_image_terminal() -> str | None:
     """ターミナルがインライン画像表示に対応していれば識別子を返す。
 
     対応:
@@ -690,7 +707,7 @@ def _inline_preview(path: Path, terminal: str) -> None:
     if terminal == "kitty":
         kitty = shutil_which("kitty")
         if kitty:
-            subprocess.run([kitty, "+kitten", "icat", str(path)])
+            subprocess.run([kitty, "+kitten", "icat", str(path)], check=False)
         else:
             err_console.print(
                 f"[yellow]warning:[/yellow] kitty binary not found; image at {path}"
@@ -713,7 +730,7 @@ def _inline_preview(path: Path, terminal: str) -> None:
 @app.command("watch")
 def watch_cmd(
     spec: Path = typer.Argument(..., help="Path to JSON spec to watch."),
-    image: Optional[Path] = typer.Option(
+    image: Path | None = typer.Option(
         None, "-i", "--image", help="Background image path."
     ),
     output: Path = typer.Option(..., "-o", "--out", help="Output image path."),
@@ -760,7 +777,7 @@ def watch_cmd(
                 if history:
                     save_to_history(output, spec_path=spec)
                 console.print(f"[green]rendered[/green] {output}")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - 1 件失敗しても続行する
                 err_console.print(f"[red]error:[/red] {e}")
 
     if not spec.exists():
@@ -775,7 +792,7 @@ def watch_cmd(
         if history:
             save_to_history(output, spec_path=spec)
         console.print(f"[green]rendered[/green] {output}")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - CLI 境界で全例外を表示する
         err_console.print(f"[red]error:[/red] initial render failed: {e}")
         raise typer.Exit(code=1)
 
@@ -797,10 +814,10 @@ def watch_cmd(
 @app.command("tui")
 def tui_cmd(
     spec: Path = typer.Argument(..., help="Path to JSON spec to edit."),
-    image: Optional[Path] = typer.Option(
+    image: Path | None = typer.Option(
         None, "-i", "--image", help="Background image path."
     ),
-    output: Optional[Path] = typer.Option(
+    output: Path | None = typer.Option(
         None, "-o", "--out", help="Save preview render to this path on each edit."
     ),
 ) -> None:
@@ -817,7 +834,9 @@ def tui_cmd(
 def diff_cmd(
     left: Path = typer.Argument(..., help="Left spec or image path."),
     right: Path = typer.Argument(..., help="Right spec or image path."),
-    json_output: bool = typer.Option(False, "--json", help="JSON output (image diff only)."),
+    json_output: bool = typer.Option(
+        False, "--json", help="JSON output (image diff only)."
+    ),
 ) -> None:
     """2 つの spec / image の差分を表示する。
 
@@ -863,8 +882,8 @@ def diff_cmd(
 @app.command("history")
 def history_cmd(
     list_all: bool = typer.Option(False, "--list", help="List history entries."),
-    show: Optional[str] = typer.Option(None, "--show", help="Print path of entry id."),
-    dir_: Optional[Path] = typer.Option(
+    show: str | None = typer.Option(None, "--show", help="Print path of entry id."),
+    dir_: Path | None = typer.Option(
         None, "--dir", help="History directory (default: .pailow/history)."
     ),
 ) -> None:
@@ -950,7 +969,7 @@ def batch_cmd(
             console.print(
                 f"[green]{i}/{len(image_paths)}[/green] {img_path.name} \u2192 {out.name}"
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - 1 件失敗しても続行する
             err_console.print(f"[red]error:[/red] {img_path}: {e}")
 
 
@@ -973,7 +992,7 @@ def _open_file(path: Path) -> None:
         err_console.print(f"[yellow]warning:[/yellow] could not open image: {e}")
 
 
-def shutil_which(name: str) -> Optional[str]:
+def shutil_which(name: str) -> str | None:
     import shutil
 
     return shutil.which(name)

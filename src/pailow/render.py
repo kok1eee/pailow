@@ -4,14 +4,13 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
 from pailow.box import Box, Canvas, parse_color
 from pailow.errors import SpecError
 from pailow.pixels import rgb_pixels
-
 
 # FreeType はフォントによって極小サイズ (概ね 7px 以下) の計測に失敗するため、
 # shrink 時の縮小下限を確保する。
@@ -28,7 +27,7 @@ _FONT_CANDIDATES = [
 ]
 
 
-def find_default_font_path() -> Optional[str]:
+def find_default_font_path() -> str | None:
     for c in _FONT_CANDIDATES:
         if Path(c).exists():
             return c
@@ -39,17 +38,18 @@ def find_default_font_path() -> Optional[str]:
                 capture_output=True,
                 text=True,
                 timeout=5,
+                check=False,
             )
             if result.returncode == 0:
                 path = result.stdout.strip()
                 if path and Path(path).exists():
                     return path
-        except (OSError, subprocess.TimeoutExpired):
+        except OSError, subprocess.TimeoutExpired:
             pass
     return None
 
 
-def load_font(box: Box, size: Optional[float] = None) -> ImageFont.FreeTypeFont:
+def load_font(box: Box, size: float | None = None) -> ImageFont.FreeTypeFont:
     s = box.size if size is None else size
     if box.font:
         path = Path(box.font)
@@ -61,7 +61,7 @@ def load_font(box: Box, size: Optional[float] = None) -> ImageFont.FreeTypeFont:
                 expected="existing file path",
                 fix=f"font file {box.font!r} does not exist; check the path or omit 'font' to use the system default",
             )
-        return ImageFont.truetype(str(path), int(round(s)))
+        return ImageFont.truetype(str(path), round(s))
     system_font = find_default_font_path()
     if not system_font:
         raise SpecError(
@@ -74,12 +74,12 @@ def load_font(box: Box, size: Optional[float] = None) -> ImageFont.FreeTypeFont:
                 "or install a font (e.g., fonts-liberation, fonts-dejavu, fonts-noto)"
             ),
         )
-    return ImageFont.truetype(system_font, int(round(s)))
+    return ImageFont.truetype(system_font, round(s))
 
 
 def line_height(font: ImageFont.FreeTypeFont, spacing: float) -> int:
     ascent, descent = font.getmetrics()
-    return int(round((ascent + descent) * spacing))
+    return round((ascent + descent) * spacing)
 
 
 def _auto_text_color(img: Image.Image, box: Box) -> tuple[int, int, int, int]:
@@ -92,7 +92,9 @@ def _auto_text_color(img: Image.Image, box: Box) -> tuple[int, int, int, int]:
     pixels = rgb_pixels(region)
     if not pixels:
         return (0, 0, 0, 255)
-    avg_lum = sum((0.299 * r + 0.587 * g + 0.114 * b) for r, g, b in pixels) / len(pixels)
+    avg_lum = sum((0.299 * r + 0.587 * g + 0.114 * b) for r, g, b in pixels) / len(
+        pixels
+    )
     return (0, 0, 0, 255) if avg_lum > 128 else (255, 255, 255, 255)
 
 
@@ -122,7 +124,9 @@ def wrap_lines(
     if "\n" in text:
         wrapped: list[str] = []
         for paragraph in text.split("\n"):
-            wrapped.extend(wrap_lines(draw, paragraph, font, max_w) if paragraph else [""])
+            wrapped.extend(
+                wrap_lines(draw, paragraph, font, max_w) if paragraph else [""]
+            )
         return wrapped
     words = text.split()
     if not words:
@@ -176,17 +180,8 @@ def _wrap_japanese(
 
     lines: list[str] = []
     current = ""
-    prev_kind = _char_kind(text[0]) if text else ""
 
     for char in text:
-        kind = _char_kind(char)
-        # 折り返し候補: 句読点の直後、または文字種が変わるところ
-        can_break_here = (
-            prev_char in _BREAK_AFTER
-            if (current and (prev_char := current[-1]) is not None)
-            else False
-        ) or (current and prev_kind != kind and kind == "wide")
-
         trial = current + char
         if draw.textlength(trial, font=font) <= max_w:
             current = trial
@@ -194,8 +189,6 @@ def _wrap_japanese(
             if current:
                 lines.append(current)
             current = char
-        prev_kind = kind
-        prev_char = char
 
     if current:
         lines.append(current)
@@ -261,7 +254,9 @@ def fit_text(
             size = initial_size
             while size >= floor_size:
                 font = load_font(box, size)
-                max_line_w = max((draw.textlength(line, font=font) for line in lines), default=0)
+                max_line_w = max(
+                    (draw.textlength(line, font=font) for line in lines), default=0
+                )
                 lh = line_height(font, box.line_spacing)
                 total_h = len(lines) * lh
                 if max_line_w <= inner_w and total_h <= inner_h:
@@ -288,7 +283,9 @@ def fit_text(
         while size >= floor_size:
             font = load_font(box, size)
             lines = wrap_lines(draw, box.text, font, inner_w)
-            max_line_w = max((draw.textlength(line, font=font) for line in lines), default=0)
+            max_line_w = max(
+                (draw.textlength(line, font=font) for line in lines), default=0
+            )
             lh = line_height(font, box.line_spacing)
             total_h = len(lines) * lh
             if max_line_w <= inner_w and total_h <= inner_h:
@@ -354,7 +351,7 @@ def analyze(box: Box, draw: ImageDraw.ImageDraw) -> dict:
         "used_w": used_w,
         "used_h": used_h,
         "capacity": capacity,
-        "font_size": int(round(final_size)),
+        "font_size": round(final_size),
         "strategy": box.fit,
     }
 
@@ -383,7 +380,7 @@ def layout_box(
     box: Box,
     img: Image.Image,
     draw: ImageDraw.ImageDraw,
-) -> Optional[BoxLayout]:
+) -> BoxLayout | None:
     """Resolve font, lines, positions and color for one box.
 
     The only layout implementation. Returning None means render() draws nothing
@@ -450,7 +447,7 @@ def draw_layout(draw: ImageDraw.ImageDraw, layout: BoxLayout) -> None:
 def render(
     canvas: Canvas,
     boxes: list[Box],
-    background: Optional[Image.Image] = None,
+    background: Image.Image | None = None,
     draw_boxes: bool = False,
 ) -> Image.Image:
     if background is not None:
@@ -488,8 +485,8 @@ def render(
 
 def _resolve_background(
     canvas: Canvas,
-    background: Union[None, Image.Image, str, Path],
-) -> Optional[Image.Image]:
+    background: None | Image.Image | str | Path,
+) -> Image.Image | None:
     if background is None:
         return None
     if isinstance(background, Image.Image):
@@ -517,7 +514,7 @@ def _resolve_background(
 
 def render_from_mapping(
     spec: Any,
-    background: Union[None, Image.Image, str, Path] = None,
+    background: None | Image.Image | str | Path = None,
     draw_boxes: bool = False,
     *,
     level: str = "preflight",
@@ -527,7 +524,7 @@ def render_from_mapping(
     Equivalent to calling load_spec_from_mapping + render, but accepts a
     spec dict, file path string, or Path.
     """
-    from pailow.layout import load_spec_from_mapping, validate_spec
+    from pailow.layout import load_spec_from_mapping
 
     if isinstance(spec, (str, Path)):
         from pailow.layout import load_spec
@@ -548,7 +545,7 @@ def analyze_from_mapping(
     """Analyze a spec mapping (or path) and return per-box fit diagnostics."""
     from PIL import Image as PILImage
 
-    from pailow.layout import load_spec_from_mapping, load_spec
+    from pailow.layout import load_spec, load_spec_from_mapping
 
     if isinstance(spec, (str, Path)):
         canvas, boxes = load_spec(spec, level=level)

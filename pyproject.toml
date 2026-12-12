@@ -38,3 +38,10 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.ruff.lint.flake8-bugbear]
+# typer の Argument/Option は不変オブジェクトなので B008 の例外にする
+extend-immutable-calls = ["typer.Argument", "typer.Option"]
+
+[tool.ruff.lint]
+extend-select = ["FA", "ASYNC", "LOG", "ICN", "ISC"]

@@ -68,7 +68,11 @@ class TestBox:
 
     def test_char_size_steps_set(self):
         b = Box(
-            id="a", x=0, y=0, w=100, h=100,
+            id="a",
+            x=0,
+            y=0,
+            w=100,
+            h=100,
             char_size_steps=((15, 44), (50, 36)),
         )
         assert b.char_size_steps == ((15, 44), (50, 36))
@@ -80,14 +84,22 @@ class TestBox:
     def test_char_size_steps_invalid_unsorted(self):
         with pytest.raises(ValueError, match="strictly increasing"):
             Box(
-                id="a", x=0, y=0, w=100, h=100,
+                id="a",
+                x=0,
+                y=0,
+                w=100,
+                h=100,
                 char_size_steps=((50, 36), (15, 44)),
             )
 
     def test_char_size_steps_invalid_format(self):
         with pytest.raises(ValueError, match="2-tuple"):
             Box(
-                id="a", x=0, y=0, w=100, h=100,
+                id="a",
+                x=0,
+                y=0,
+                w=100,
+                h=100,
                 char_size_steps=((15, 44, 99),),
             )
 

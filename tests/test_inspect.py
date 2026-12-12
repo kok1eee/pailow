@@ -10,29 +10,28 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-import pytest
 from PIL import Image, ImageChops, ImageDraw
 
 from pailow.box import Box, Canvas
 from pailow.inspect import INK_THRESHOLD, inspect_canvas
-from pailow.render import layout_box, render
+from pailow.render import render
 from pailow.suggest import collect_auto, spec_hash
 
 
 def _box(**kwargs: Any) -> Box:
-    base: dict[str, Any] = dict(
-        id="b",
-        x=0,
-        y=0,
-        w=200,
-        h=80,
-        text="Hello",
-        size=24,
-        color="#FFFFFF",
-        align="left",
-        valign="top",
-        fit="wrap",
-    )
+    base: dict[str, Any] = {
+        "id": "b",
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 80,
+        "text": "Hello",
+        "size": 24,
+        "color": "#FFFFFF",
+        "align": "left",
+        "valign": "top",
+        "fit": "wrap",
+    }
     base.update(kwargs)
     return Box(**base)
 
@@ -60,7 +59,12 @@ def test_mask_equivalence_without_overlap() -> None:
     report, _ = inspect_canvas(canvas, [only, other])
     record = next(r for r in report["boxes"] if r["box_id"] == "only")
     painted = record["painted"]
-    actual_bbox = (painted["x"], painted["y"], painted["x"] + painted["w"], painted["y"] + painted["h"])
+    actual_bbox = (
+        painted["x"],
+        painted["y"],
+        painted["x"] + painted["w"],
+        painted["y"] + painted["h"],
+    )
     assert actual_bbox == expected_bbox
 
 
@@ -70,7 +74,9 @@ def test_auto_color_responds_to_its_own_backdrop() -> None:
     bg = Image.new("RGB", (300, 120), (0, 0, 0))
     ImageDraw.Draw(bg).rectangle([0, 0, 149, 119], fill=(255, 255, 255))
 
-    bright = _box(id="bright", x=10, y=20, w=120, h=60, text="AUTO", size=32, color="auto")
+    bright = _box(
+        id="bright", x=10, y=20, w=120, h=60, text="AUTO", size=32, color="auto"
+    )
     dark = _box(id="dark", x=170, y=20, w=120, h=60, text="AUTO", size=32, color="auto")
 
     report, _ = inspect_canvas(canvas, [bright, dark], background=bg)
@@ -111,7 +117,17 @@ def test_background_image_is_used_as_baseline() -> None:
 def test_left_top_single_line_has_no_errors() -> None:
     """短い 1 行を left/top に置いた正常描画は error を出さない（判断3の回帰）。"""
     canvas = Canvas(width=400, height=200, background="#000000")
-    box = _box(id="ok", x=20, y=20, w=300, h=100, text="Hi", size=24, align="left", valign="top")
+    box = _box(
+        id="ok",
+        x=20,
+        y=20,
+        w=300,
+        h=100,
+        text="Hi",
+        size=24,
+        align="left",
+        valign="top",
+    )
     report, _ = inspect_canvas(canvas, [box])
     record = report["boxes"][0]
     assert [f for f in record["findings"] if f["severity"] == "error"] == []
@@ -130,7 +146,9 @@ def test_box_too_small_is_not_reported_as_invisible() -> None:
 def test_overflow_is_detected_with_direction() -> None:
     """はみ出しは方向つきで報告される。"""
     canvas = Canvas(width=200, height=100, background="#000000")
-    box = _box(id="wide", x=0, y=0, w=60, h=40, text="WIDEWIDEWIDE", size=40, fit="wrap")
+    box = _box(
+        id="wide", x=0, y=0, w=60, h=40, text="WIDEWIDEWIDE", size=40, fit="wrap"
+    )
     report, _ = inspect_canvas(canvas, [box])
     record = report["boxes"][0]
     assert "overflow" in _codes(record)
@@ -207,7 +225,9 @@ def test_spec_hash_detects_return_to_previous_state() -> None:
 def test_report_has_no_auto_suggestions_for_clean_spec() -> None:
     """問題の無い spec では auto 提案が無く、converged=True になる。"""
     canvas = Canvas(width=400, height=200, background="#000000")
-    box = _box(id="clean", x=20, y=20, w=300, h=100, text="OK", size=24, color="#FFFFFF")
+    box = _box(
+        id="clean", x=20, y=20, w=300, h=100, text="OK", size=24, color="#FFFFFF"
+    )
     report, _ = inspect_canvas(canvas, [box])
     assert collect_auto(report) == []
     assert report["summary"]["converged"] is True

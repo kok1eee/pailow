@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-
 PAILOW = ["pailow"]
 
 
@@ -76,14 +75,16 @@ class TestHistoryCLI:
     def test_history_list_empty(self, tmp_path):
         result = subprocess.run(
             [*PAILOW, "history", "--list", "--dir", str(tmp_path)],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         assert result.returncode == 0
         assert "no history" in result.stdout
 
     def test_history_no_args_error(self):
         result = subprocess.run(
-            [*PAILOW, "history"], capture_output=True, text=True,
+            [*PAILOW, "history"], capture_output=True, text=True, check=False
         )
         assert result.returncode != 0
         assert "--list" in result.stderr or "--show" in result.stderr
@@ -91,7 +92,9 @@ class TestHistoryCLI:
     def test_history_show_unknown(self, tmp_path):
         result = subprocess.run(
             [*PAILOW, "history", "--show", "not-there", "--dir", str(tmp_path)],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         assert result.returncode == 1
 
@@ -103,10 +106,16 @@ class TestHistoryCLI:
         # history --show でパスを取得できるか
         result = subprocess.run(
             [
-                *PAILOW, "history", "--show", target.stem,
-                "--dir", str(tmp_path),
+                *PAILOW,
+                "history",
+                "--show",
+                target.stem,
+                "--dir",
+                str(tmp_path),
             ],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         assert result.returncode == 0
         assert target.name in result.stdout

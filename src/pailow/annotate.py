@@ -13,7 +13,7 @@ Design notes (see .graphhopper/plans/g-mw34eb32.md, 判断6):
 from __future__ import annotations
 
 import math
-from typing import Any, Optional
+from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -27,7 +27,9 @@ _PALETTE = [
 ]
 
 
-def _load_font(size: int, path: Optional[str]) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
+def _load_font(
+    size: int, path: str | None
+) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
     if path:
         try:
             return ImageFont.truetype(path, size)
@@ -63,7 +65,10 @@ def _dash_line(
     while position < length:
         stop = min(position + dash, length)
         draw.line(
-            [(ax + ux * position, ay + uy * position), (ax + ux * stop, ay + uy * stop)],
+            [
+                (ax + ux * position, ay + uy * position),
+                (ax + ux * stop, ay + uy * stop),
+            ],
             fill=color,
             width=1,
         )
@@ -100,7 +105,7 @@ def annotate(
     img: Image.Image,
     report: dict[str, Any],
     *,
-    label_font: Optional[str] = None,
+    label_font: str | None = None,
     label_size: int = 12,
 ) -> Image.Image:
     """Return a new image with inspection annotations drawn on top."""
@@ -144,7 +149,9 @@ def annotate(
 
         if painted:
             lx = _clamp(painted["x"], 0, max(0, width - 8))
-            ly = _clamp(painted["y"] - label_size - 2, 0, max(0, height - label_size - 1))
+            ly = _clamp(
+                painted["y"] - label_size - 2, 0, max(0, height - label_size - 1)
+            )
             draw.text((lx, ly), _label(record, index), font=font, fill=color)
 
     summary = report.get("summary", {})

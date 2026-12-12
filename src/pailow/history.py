@@ -5,14 +5,13 @@ from __future__ import annotations
 import shutil
 import time
 from pathlib import Path
-from typing import Any, Optional
-
+from typing import Any
 
 DEFAULT_HISTORY_DIR = Path(".pailow") / "history"
 DEFAULT_MAX_KEEP = 50
 
 
-def get_history_dir(base_dir: Optional[Path] = None) -> Path:
+def get_history_dir(base_dir: Path | None = None) -> Path:
     """履歴ディレクトリを返す (無ければ作る)。"""
     hdir = base_dir if base_dir is not None else DEFAULT_HISTORY_DIR
     hdir.mkdir(parents=True, exist_ok=True)
@@ -21,8 +20,8 @@ def get_history_dir(base_dir: Optional[Path] = None) -> Path:
 
 def save_to_history(
     png_path: Path,
-    spec_path: Optional[Path] = None,
-    history_dir: Optional[Path] = None,
+    spec_path: Path | None = None,
+    history_dir: Path | None = None,
     max_keep: int = DEFAULT_MAX_KEEP,
 ) -> Path:
     """png を履歴ディレクトリにコピーして新しいパスを返す。
@@ -53,7 +52,7 @@ def _prune_history(hdir: Path, max_keep: int) -> None:
             spec_old.unlink()
 
 
-def list_history(history_dir: Optional[Path] = None) -> list[dict[str, Any]]:
+def list_history(history_dir: Path | None = None) -> list[dict[str, Any]]:
     """履歴を新しい順に並べて返す。各要素は id / png / spec / mtime / size。
 
     タイムスタンプ prefix (`YYYYMMDD-HHMMSS-`) 付きのファイルのみを対象とする。
@@ -63,7 +62,9 @@ def list_history(history_dir: Optional[Path] = None) -> list[dict[str, Any]]:
     pattern = re.compile(r"^\d{8}-\d{6}-")
     hdir = get_history_dir(history_dir)
     items = []
-    for png in sorted(hdir.glob("*.png"), key=lambda p: p.stat().st_mtime, reverse=True):
+    for png in sorted(
+        hdir.glob("*.png"), key=lambda p: p.stat().st_mtime, reverse=True
+    ):
         if not pattern.match(png.stem):
             continue
         spec = png.with_suffix(".json")
@@ -79,7 +80,9 @@ def list_history(history_dir: Optional[Path] = None) -> list[dict[str, Any]]:
     return items
 
 
-def get_history_entry(history_id: str, history_dir: Optional[Path] = None) -> dict[str, Any]:
+def get_history_entry(
+    history_id: str, history_dir: Path | None = None
+) -> dict[str, Any]:
     """ID で履歴エントリを取得する。未登録なら KeyError。"""
     for item in list_history(history_dir):
         if item["id"] == history_id:

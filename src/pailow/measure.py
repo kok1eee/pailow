@@ -29,7 +29,7 @@ Requirements / limits:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Any
 
 from PIL import Image
 
@@ -39,7 +39,7 @@ from pailow.inspect import INK_THRESHOLD, TOLERANCE_PX, _ink_mask
 from pailow.pixels import gray_pixels, rgb_pixels
 from pailow.suggest import contrast_ratio
 
-ImgLike = Union[Image.Image, str, Path]
+ImgLike = Image.Image | str | Path
 
 
 def _load_rgba(value: ImgLike) -> Image.Image:
@@ -84,7 +84,7 @@ def _normalize_boxes(boxes: list[Any]) -> list[dict[str, int | str]]:
     return out
 
 
-def _median_rgb(pixels: list[tuple[int, int, int]]) -> Optional[tuple[int, int, int]]:
+def _median_rgb(pixels: list[tuple[int, int, int]]) -> tuple[int, int, int] | None:
     if not pixels:
         return None
     chans = list(zip(*pixels))
@@ -92,14 +92,14 @@ def _median_rgb(pixels: list[tuple[int, int, int]]) -> Optional[tuple[int, int, 
     return (int(median[0]), int(median[1]), int(median[2]))
 
 
-def _masked_pixels(image: Image.Image, mask: Image.Image, window: tuple[int, int, int, int]):
+def _masked_pixels(
+    image: Image.Image, mask: Image.Image, window: tuple[int, int, int, int]
+):
     region = image.crop(window).convert("RGB")
     flags = mask.crop(window)
     return [
         (r, g, b)
-        for (r, g, b), flag in zip(
-            rgb_pixels(region), gray_pixels(flags)
-        )
+        for (r, g, b), flag in zip(rgb_pixels(region), gray_pixels(flags))
         if flag
     ]
 
@@ -108,7 +108,7 @@ def measure_image(
     rendered: ImgLike,
     boxes: list[Any],
     *,
-    background: Optional[ImgLike] = None,
+    background: ImgLike | None = None,
     bg_color: str = "#FFFFFF",
     threshold: int = INK_THRESHOLD,
     margin: int = 0,
@@ -151,7 +151,7 @@ def measure_image(
             min(width, bx + bw + margin),
             min(height, by + bh + margin),
         )
-        painted: Optional[tuple[int, int, int, int]] = None
+        painted: tuple[int, int, int, int] | None = None
         if window[2] > window[0] and window[3] > window[1]:
             local = mask.crop(window).getbbox()
             if local is not None:
@@ -165,7 +165,7 @@ def measure_image(
         findings: list[dict] = []
         overflow: dict[str, int] = {}
         within_tolerance = True
-        text_rgb: Optional[tuple[int, int, int]] = None
+        text_rgb: tuple[int, int, int] | None = None
 
         if painted is None:
             findings.append(
@@ -206,15 +206,27 @@ def measure_image(
         if painted is not None:
             if painted[0] <= 0 and inner[0] < 0:
                 findings.append(
-                    {"code": "outside_canvas", "severity": "error", "detail": "ink clipped at left"}
+                    {
+                        "code": "outside_canvas",
+                        "severity": "error",
+                        "detail": "ink clipped at left",
+                    }
                 )
             if painted[1] <= 0 and inner[1] < 0:
                 findings.append(
-                    {"code": "outside_canvas", "severity": "error", "detail": "ink clipped at top"}
+                    {
+                        "code": "outside_canvas",
+                        "severity": "error",
+                        "detail": "ink clipped at top",
+                    }
                 )
             if painted[2] >= width and inner[2] > width:
                 findings.append(
-                    {"code": "outside_canvas", "severity": "error", "detail": "ink clipped at right"}
+                    {
+                        "code": "outside_canvas",
+                        "severity": "error",
+                        "detail": "ink clipped at right",
+                    }
                 )
             if painted[3] >= height and inner[3] > height:
                 findings.append(
@@ -285,11 +297,19 @@ def measure_image(
         record.pop("_bbox", None)
 
     summary = {
-        "errors": sum(1 for r in records for f in r["findings"] if f["severity"] == "error"),
-        "warnings": sum(1 for r in records for f in r["findings"] if f["severity"] == "warning"),
-        "infos": sum(1 for r in records for f in r["findings"] if f["severity"] == "info"),
+        "errors": sum(
+            1 for r in records for f in r["findings"] if f["severity"] == "error"
+        ),
+        "warnings": sum(
+            1 for r in records for f in r["findings"] if f["severity"] == "warning"
+        ),
+        "infos": sum(
+            1 for r in records for f in r["findings"] if f["severity"] == "info"
+        ),
         "converged": not any(
-            f["severity"] in ("error", "warning") for r in records for f in r["findings"]
+            f["severity"] in ("error", "warning")
+            for r in records
+            for f in r["findings"]
         ),
     }
     return {
@@ -302,7 +322,7 @@ def measure_image(
 
 def _intersect(
     a: tuple[int, int, int, int], b: tuple[int, int, int, int]
-) -> Optional[tuple[int, int, int, int]]:
+) -> tuple[int, int, int, int] | None:
     left, top = max(a[0], b[0]), max(a[1], b[1])
     right, bottom = min(a[2], b[2]), min(a[3], b[3])
     if right <= left or bottom <= top:

@@ -84,93 +84,158 @@ class TestLineHeight:
 class TestFitText:
     def test_wrap(self, draw, font_path: str):
         box = Box(
-            id="t", x=0, y=0, w=200, h=200, text="hello world", fit="wrap",
-            font=font_path, size=20,
+            id="t",
+            x=0,
+            y=0,
+            w=200,
+            h=200,
+            text="hello world",
+            fit="wrap",
+            font=font_path,
+            size=20,
         )
-        f, lines, size = fit_text(box, 200, 200, draw)
+        _f, lines, size = fit_text(box, 200, 200, draw)
         assert size == 20
         assert lines == ["hello world"] or len(lines) >= 1
 
     def test_shrink(self, draw, font_path: str):
         box = Box(
-            id="t", x=0, y=0, w=80, h=40, text="a very long text that won't fit",
-            fit="shrink", font=font_path, size=200,
+            id="t",
+            x=0,
+            y=0,
+            w=80,
+            h=40,
+            text="a very long text that won't fit",
+            fit="shrink",
+            font=font_path,
+            size=200,
         )
-        f, lines, size = fit_text(box, 80, 40, draw)
+        _f, lines, size = fit_text(box, 80, 40, draw)
         assert size < 200
         assert len(lines) >= 1
 
     def test_shrink_with_min_size(self, draw, font_path: str):
         """shrink 戦略で min_size を指定すると、そのサイズ以下にはならない。"""
         box = Box(
-            id="t", x=0, y=0, w=80, h=40, text="a very long text that won't fit",
-            fit="shrink", font=font_path, size=200, min_size=18,
+            id="t",
+            x=0,
+            y=0,
+            w=80,
+            h=40,
+            text="a very long text that won't fit",
+            fit="shrink",
+            font=font_path,
+            size=200,
+            min_size=18,
         )
-        f, lines, size = fit_text(box, 80, 40, draw)
+        _f, _lines, size = fit_text(box, 80, 40, draw)
         assert size >= 18
 
     def test_shrink_min_size_overflow(self, draw, font_path: str):
         """min_size でも枠に収まらない場合はオーバーフローとなる (size >= min_size は保証)。"""
         box = Box(
-            id="t", x=0, y=0, w=20, h=20, text="x" * 200,
-            fit="shrink", font=font_path, size=120, min_size=24,
+            id="t",
+            x=0,
+            y=0,
+            w=20,
+            h=20,
+            text="x" * 200,
+            fit="shrink",
+            font=font_path,
+            size=120,
+            min_size=24,
         )
-        f, lines, size = fit_text(box, 20, 20, draw)
+        _f, _lines, size = fit_text(box, 20, 20, draw)
         # min_size 以上で止まる (24 以上)
         assert size >= 24
 
     def test_char_size_steps_short_text(self, draw, font_path: str):
         """短文は char_size_steps の最初のエントリの size で開始する。"""
         box = Box(
-            id="t", x=0, y=0, w=600, h=80, text="短い",
-            fit="shrink", font=font_path, size=24,
+            id="t",
+            x=0,
+            y=0,
+            w=600,
+            h=80,
+            text="短い",
+            fit="shrink",
+            font=font_path,
+            size=24,
             char_size_steps=((15, 44), (50, 36)),
         )
-        f, lines, size = fit_text(box, 600, 80, draw)
+        _f, _lines, size = fit_text(box, 600, 80, draw)
         assert size == 44
 
     def test_char_size_steps_medium_text(self, draw, font_path: str):
         """中文は2番目のエントリの size 以下に shrink される。"""
         box = Box(
-            id="t", x=0, y=0, w=600, h=80, text="あ" * 30,
-            fit="shrink", font=font_path, size=24,
+            id="t",
+            x=0,
+            y=0,
+            w=600,
+            h=80,
+            text="あ" * 30,
+            fit="shrink",
+            font=font_path,
+            size=24,
             char_size_steps=((15, 44), (50, 36)),
         )
-        f, lines, size = fit_text(box, 600, 80, draw)
+        _f, _lines, size = fit_text(box, 600, 80, draw)
         # 初期 36 から枠に収まるまで shrink (24 < size <= 36)
         assert 24 < size <= 36
 
     def test_char_size_steps_long_text(self, draw, font_path: str):
         """長文は box.size 以下に shrink される。"""
         box = Box(
-            id="t", x=0, y=0, w=600, h=80, text="あ" * 80,
-            fit="shrink", font=font_path, size=28,
+            id="t",
+            x=0,
+            y=0,
+            w=600,
+            h=80,
+            text="あ" * 80,
+            fit="shrink",
+            font=font_path,
+            size=28,
             char_size_steps=((15, 44), (50, 36)),
         )
-        f, lines, size = fit_text(box, 600, 80, draw)
+        _f, _lines, size = fit_text(box, 600, 80, draw)
         # 初期 28 から枠に収まるまで shrink (size <= 28)
         assert size <= 28
 
     def test_truncate(self, draw, font_path: str):
         box = Box(
-            id="t", x=0, y=0, w=60, h=20, text="supercalifragilisticexpialidocious",
-            fit="truncate", font=font_path, size=16,
+            id="t",
+            x=0,
+            y=0,
+            w=60,
+            h=20,
+            text="supercalifragilisticexpialidocious",
+            fit="truncate",
+            font=font_path,
+            size=16,
         )
-        f, lines, size = fit_text(box, 60, 20, draw)
+        _f, lines, _size = fit_text(box, 60, 20, draw)
         assert len(lines) == 1
         assert lines[0].endswith("…")
 
     def test_empty_text(self, draw):
         box = Box(id="t", x=0, y=0, w=100, h=100, text="")
-        f, lines, size = fit_text(box, 100, 100, draw)
+        _f, lines, _size = fit_text(box, 100, 100, draw)
         assert lines == [""]
 
 
 class TestAnalyze:
     def test_fits(self, draw, font_path: str):
         box = Box(
-            id="t", x=0, y=0, w=400, h=100, text="hello",
-            font=font_path, size=20, fit="wrap",
+            id="t",
+            x=0,
+            y=0,
+            w=400,
+            h=100,
+            text="hello",
+            font=font_path,
+            size=20,
+            fit="wrap",
         )
         result = analyze(box, draw)
         assert result["box_id"] == "t"
@@ -182,8 +247,15 @@ class TestAnalyze:
 
     def test_overflow(self, draw, font_path: str):
         box = Box(
-            id="t", x=0, y=0, w=50, h=20, text="x" * 100,
-            font=font_path, size=48, fit="wrap",
+            id="t",
+            x=0,
+            y=0,
+            w=50,
+            h=20,
+            text="x" * 100,
+            font=font_path,
+            size=48,
+            fit="wrap",
         )
         result = analyze(box, draw)
         assert result["fits"] is False
@@ -191,8 +263,15 @@ class TestAnalyze:
 
     def test_shrink_strategy_fits(self, draw, font_path: str):
         box = Box(
-            id="t", x=0, y=0, w=120, h=30, text="This is a long sentence that should shrink",
-            font=font_path, size=64, fit="shrink",
+            id="t",
+            x=0,
+            y=0,
+            w=120,
+            h=30,
+            text="This is a long sentence that should shrink",
+            font=font_path,
+            size=64,
+            fit="shrink",
         )
         result = analyze(box, draw)
         assert result["strategy"] == "shrink"
@@ -201,8 +280,15 @@ class TestAnalyze:
 
     def test_truncate_strategy(self, draw, font_path: str):
         box = Box(
-            id="t", x=0, y=0, w=40, h=20, text="abcdefghijklmnop",
-            font=font_path, size=16, fit="truncate",
+            id="t",
+            x=0,
+            y=0,
+            w=40,
+            h=20,
+            text="abcdefghijklmnop",
+            font=font_path,
+            size=16,
+            fit="truncate",
         )
         result = analyze(box, draw)
         assert result["strategy"] == "truncate"
@@ -211,8 +297,14 @@ class TestAnalyze:
 
     def test_empty_text(self, draw, font_path: str):
         box = Box(
-            id="t", x=0, y=0, w=100, h=100, text="",
-            font=font_path, size=20,
+            id="t",
+            x=0,
+            y=0,
+            w=100,
+            h=100,
+            text="",
+            font=font_path,
+            size=20,
         )
         result = analyze(box, draw)
         assert result["fits"] is True
@@ -225,8 +317,17 @@ class TestRender:
         canvas = Canvas(width=200, height=100, background="#FF0000")
         boxes = [
             Box(
-                id="a", x=10, y=10, w=180, h=80, text="hello",
-                font=font_path, size=24, color="#FFFFFF", align="center", valign="middle",
+                id="a",
+                x=10,
+                y=10,
+                w=180,
+                h=80,
+                text="hello",
+                font=font_path,
+                size=24,
+                color="#FFFFFF",
+                align="center",
+                valign="middle",
             )
         ]
         img = render(canvas, boxes)
@@ -241,8 +342,17 @@ class TestRender:
         canvas = Canvas(width=200, height=100)
         boxes = [
             Box(
-                id="a", x=10, y=10, w=180, h=80, text="hi",
-                font=font_path, size=24, color="#FFFFFF", align="left", valign="middle",
+                id="a",
+                x=10,
+                y=10,
+                w=180,
+                h=80,
+                text="hi",
+                font=font_path,
+                size=24,
+                color="#FFFFFF",
+                align="left",
+                valign="middle",
             )
         ]
         img = render(canvas, boxes, background=bg)
@@ -280,10 +390,19 @@ class TestRender:
         boxes = [
             Box(id="ok", x=10, y=10, w=100, h=50, text="ok", font=font_path, size=20),
             Box(
-                id="bad", x=10, y=70, w=50, h=20, text="xxxxxxxxxxxxxxxxxxxxxxxxxx",
-                font=font_path, size=48, fit="wrap",
+                id="bad",
+                x=10,
+                y=70,
+                w=50,
+                h=20,
+                text="xxxxxxxxxxxxxxxxxxxxxxxxxx",
+                font=font_path,
+                size=48,
+                fit="wrap",
             ),
-            Box(id="ok2", x=10, y=100, w=100, h=50, text="ok2", font=font_path, size=20),
+            Box(
+                id="ok2", x=10, y=100, w=100, h=50, text="ok2", font=font_path, size=20
+            ),
         ]
         img = render(canvas, boxes)
         assert img.size == (300, 200)

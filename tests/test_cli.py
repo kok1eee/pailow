@@ -36,14 +36,18 @@ def _write_spec(path: Path, **overrides) -> Path:
 
 
 def test_version():
-    result = subprocess.run([*PAILOW, "--version"], capture_output=True, text=True)
+    result = subprocess.run(
+        [*PAILOW, "--version"], capture_output=True, text=True, check=False
+    )
     assert result.returncode == 0
     assert result.stdout.strip() == "0.3.0"
 
 
 def test_new(tmp_path: Path):
     out = tmp_path / "starter.json"
-    result = subprocess.run([*PAILOW, "new", str(out)], capture_output=True, text=True)
+    result = subprocess.run(
+        [*PAILOW, "new", str(out)], capture_output=True, text=True, check=False
+    )
     assert result.returncode == 0
     assert out.exists()
     data = json.loads(out.read_text())
@@ -52,7 +56,9 @@ def test_new(tmp_path: Path):
 
 def test_fit(tmp_path: Path):
     spec = _write_spec(tmp_path / "spec.json")
-    result = subprocess.run([*PAILOW, "fit", str(spec)], capture_output=True, text=True)
+    result = subprocess.run(
+        [*PAILOW, "fit", str(spec)], capture_output=True, text=True, check=False
+    )
     assert result.returncode == 0
     assert "OK" in result.stdout
 
@@ -60,7 +66,10 @@ def test_fit(tmp_path: Path):
 def test_fit_json(tmp_path: Path):
     spec = _write_spec(tmp_path / "spec.json")
     result = subprocess.run(
-        [*PAILOW, "fit", str(spec), "--json"], capture_output=True, text=True
+        [*PAILOW, "fit", str(spec), "--json"],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert result.returncode == 0
     data = json.loads(result.stdout)
@@ -71,7 +80,9 @@ def test_fit_json(tmp_path: Path):
 
 def test_fit_overflow_returns_2(tmp_path: Path):
     spec = _write_spec(tmp_path / "spec.json", text="x" * 500, size=128)
-    result = subprocess.run([*PAILOW, "fit", str(spec)], capture_output=True, text=True)
+    result = subprocess.run(
+        [*PAILOW, "fit", str(spec)], capture_output=True, text=True, check=False
+    )
     assert result.returncode == 2
 
 
@@ -79,7 +90,10 @@ def test_render(tmp_path: Path):
     spec = _write_spec(tmp_path / "spec.json")
     out = tmp_path / "out.png"
     result = subprocess.run(
-        [*PAILOW, "render", str(spec), "-o", str(out)], capture_output=True, text=True
+        [*PAILOW, "render", str(spec), "-o", str(out)],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert result.returncode == 0, result.stderr
     assert out.exists()
@@ -96,6 +110,7 @@ def test_render_with_background(tmp_path: Path):
         [*PAILOW, "render", str(spec), "-i", str(bg), "-o", str(out)],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert result.returncode == 0, result.stderr
     img = Image.open(out)
@@ -109,6 +124,7 @@ def test_render_with_draw_boxes(tmp_path: Path):
         [*PAILOW, "render", str(spec), "-o", str(out), "--draw-boxes"],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert result.returncode == 0
     img = Image.open(out)
@@ -119,9 +135,16 @@ def test_render_with_draw_boxes(tmp_path: Path):
 
 def test_render_missing_spec(tmp_path: Path):
     result = subprocess.run(
-        [*PAILOW, "render", str(tmp_path / "missing.json"), "-o", str(tmp_path / "out.png")],
+        [
+            *PAILOW,
+            "render",
+            str(tmp_path / "missing.json"),
+            "-o",
+            str(tmp_path / "out.png"),
+        ],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert result.returncode == 1
     assert "not found" in result.stderr
@@ -141,6 +164,7 @@ def test_render_missing_background(tmp_path: Path):
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert result.returncode == 1
     assert "not found" in result.stderr
@@ -149,7 +173,7 @@ def test_render_missing_background(tmp_path: Path):
 def test_prompt_short():
     """pailow prompt でショート版プロンプトが出力される。"""
     result = subprocess.run(
-        [*PAILOW, "prompt"], capture_output=True, text=True
+        [*PAILOW, "prompt"], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0
     assert "pailow" in result.stdout
@@ -159,7 +183,7 @@ def test_prompt_short():
 def test_prompt_detail():
     """pailow prompt --detail で詳細版 (common mistakes / gallery 参照) が出る。"""
     result = subprocess.run(
-        [*PAILOW, "prompt", "--detail"], capture_output=True, text=True
+        [*PAILOW, "prompt", "--detail"], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0
     assert "Common mistakes" in result.stdout
@@ -170,7 +194,7 @@ def test_prompt_detail():
 def test_gallery_list():
     """pailow gallery --list で ID リストが出る。"""
     result = subprocess.run(
-        [*PAILOW, "gallery", "--list"], capture_output=True, text=True
+        [*PAILOW, "gallery", "--list"], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0
     assert "01_headline" in result.stdout
@@ -183,6 +207,7 @@ def test_gallery_show_spec():
         [*PAILOW, "gallery", "--show", "01_headline"],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert result.returncode == 0
     spec = json.loads(result.stdout)
@@ -196,11 +221,16 @@ def test_gallery_show_render(tmp_path: Path):
     out = tmp_path / "out.png"
     result = subprocess.run(
         [
-            *PAILOW, "gallery", "--show", "01_headline",
-            "-o", str(out),
+            *PAILOW,
+            "gallery",
+            "--show",
+            "01_headline",
+            "-o",
+            str(out),
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert result.returncode == 0, result.stderr
     assert out.exists()
@@ -214,6 +244,7 @@ def test_gallery_show_unknown_id():
         [*PAILOW, "gallery", "--show", "99_does_not_exist"],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert result.returncode == 1
     assert "unknown gallery id" in result.stderr
@@ -222,7 +253,7 @@ def test_gallery_show_unknown_id():
 def test_gallery_no_args():
     """gallery を引数なしで呼ぶとエラー。"""
     result = subprocess.run(
-        [*PAILOW, "gallery"], capture_output=True, text=True
+        [*PAILOW, "gallery"], capture_output=True, text=True, check=False
     )
     assert result.returncode != 0
     assert "--list" in result.stderr or "--show" in result.stderr
@@ -249,7 +280,6 @@ def test_python_api_get_gallery_item():
 
 def test_python_api_unknown_gallery_id():
     """未登録 ID で KeyError が出る。"""
-    import pytest
 
     from pailow import get_gallery_item
 
@@ -261,13 +291,16 @@ def test_watch_missing_spec(tmp_path: Path):
     """存在しない spec で watch を起動するとエラー終了。"""
     result = subprocess.run(
         [
-            *PAILOW, "watch",
+            *PAILOW,
+            "watch",
             str(tmp_path / "missing.json"),
-            "-o", str(tmp_path / "out.png"),
+            "-o",
+            str(tmp_path / "out.png"),
         ],
         capture_output=True,
         text=True,
         timeout=5,
+        check=False,
     )
     assert result.returncode == 1
     assert "not found" in result.stderr
@@ -287,8 +320,13 @@ def test_watch_render_on_change(tmp_path: Path):
                 "canvas": {"width": 200, "height": 100},
                 "boxes": [
                     {
-                        "id": "t", "x": 10, "y": 10, "w": 180, "h": 80,
-                        "text": "initial", "size": 24,
+                        "id": "t",
+                        "x": 10,
+                        "y": 10,
+                        "w": 180,
+                        "h": 80,
+                        "text": "initial",
+                        "size": 24,
                     }
                 ],
             }
@@ -299,9 +337,13 @@ def test_watch_render_on_change(tmp_path: Path):
     # watch をサブプロセスで起動
     proc = subprocess.Popen(
         [
-            *PAILOW, "watch", str(spec_path),
-            "-o", str(out_path),
-            "--debounce", "50",
+            *PAILOW,
+            "watch",
+            str(spec_path),
+            "-o",
+            str(out_path),
+            "--debounce",
+            "50",
         ],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -321,8 +363,13 @@ def test_watch_render_on_change(tmp_path: Path):
                     "canvas": {"width": 200, "height": 100},
                     "boxes": [
                         {
-                            "id": "t", "x": 10, "y": 10, "w": 180, "h": 80,
-                            "text": "updated", "size": 24,
+                            "id": "t",
+                            "x": 10,
+                            "y": 10,
+                            "w": 180,
+                            "h": 80,
+                            "text": "updated",
+                            "size": 24,
                         }
                     ],
                 }
@@ -403,7 +450,7 @@ class TestInlinePreviewDetection:
 def test_tui_help():
     """pailow tui --help がエラーなく動く。"""
     result = subprocess.run(
-        [*PAILOW, "tui", "--help"], capture_output=True, text=True
+        [*PAILOW, "tui", "--help"], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0
     assert "spec" in result.stdout

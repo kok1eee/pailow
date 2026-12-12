@@ -23,8 +23,10 @@ def diff_specs(spec1_path: Path, spec2_path: Path) -> str:
     a_lines = json.dumps(a, indent=2, ensure_ascii=False).splitlines(keepends=True)
     b_lines = json.dumps(b, indent=2, ensure_ascii=False).splitlines(keepends=True)
     diff = difflib.unified_diff(
-        a_lines, b_lines,
-        fromfile=str(spec1_path), tofile=str(spec2_path),
+        a_lines,
+        b_lines,
+        fromfile=str(spec1_path),
+        tofile=str(spec2_path),
     )
     return "".join(diff)
 

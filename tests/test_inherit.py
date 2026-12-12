@@ -24,7 +24,7 @@ class TestResolveInheritance:
     def test_simple_extends(self, tmp_path):
         from pailow.inherit import resolve_inheritance
 
-        base = _write(
+        _write(
             tmp_path / "base.json",
             {
                 "canvas": {"width": 200, "height": 100, "background": "#000000"},
@@ -106,7 +106,11 @@ class TestPresets:
         from pailow.presets import apply_preset
 
         box = {
-            "id": "t", "x": 0, "y": 0, "w": 100, "h": 50,
+            "id": "t",
+            "x": 0,
+            "y": 0,
+            "w": 100,
+            "h": 50,
             "preset": "headline",
             "color": "#FF0000",  # preset の "#FFFFFF" より優先
         }
@@ -176,26 +180,40 @@ class TestEndToEnd:
                 "canvas": {"width": 200, "height": 100, "background": "#FFFFFF"},
                 "boxes": [
                     {
-                        "id": "h", "x": 0, "y": 0, "w": 200, "h": 50,
+                        "id": "h",
+                        "x": 0,
+                        "y": 0,
+                        "w": 200,
+                        "h": 50,
                         "preset": "headline",
                     }
                 ],
             },
         )
-        canvas, boxes = load_spec(tmp_path / "spec.json")
+        _canvas, boxes = load_spec(tmp_path / "spec.json")
         assert boxes[0].size == 64  # headline preset
-        assert boxes[0].align.value == "center" if hasattr(boxes[0].align, "value") else boxes[0].align == "center"
+        assert (
+            boxes[0].align.value == "center"
+            if hasattr(boxes[0].align, "value")
+            else boxes[0].align == "center"
+        )
 
 
 class TestBatchCLI:
     def test_batch_no_match(self, tmp_path):
         result = __import__("subprocess").run(
             [
-                "pailow", "batch", str(tmp_path / "spec.json"),
-                "--pattern", str(tmp_path / "imgs/*.jpg"),
-                "-o", str(tmp_path / "out"),
+                "pailow",
+                "batch",
+                str(tmp_path / "spec.json"),
+                "--pattern",
+                str(tmp_path / "imgs/*.jpg"),
+                "-o",
+                str(tmp_path / "out"),
             ],
-            capture_output=True, text=True, timeout=5,
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
         assert result.returncode == 1
         assert "no images matched" in result.stderr
